@@ -139,17 +139,30 @@
     }
     if (!response.ok) throw new Error(data.error || '요청을 처리하지 못했습니다.'); return data;
   }
+  // 지도 안에서도 불러오는 중·비어 있음·오류 상태를 보여 줍니다. 스크린 리더에는 아래 #place-status가 알리므로 중복 낭독하지 않습니다.
+  const mapNotice = $('map-notice');
+  function setMapNotice(kind, text) {
+    if (!mapNotice) return;
+    mapNotice.hidden = !text; mapNotice.textContent = text || ''; mapNotice.dataset.kind = text ? kind : '';
+  }
   function renderRecords() {
     const list = $('saved-places'); list.replaceChildren();
-    if (!records.length) { status.textContent = mode === 'mine' && window.placeCurrentUser ? '이 지역에 저장한 장소가 없어요.' : ''; return; }
+    if (!records.length) {
+      const text = mode === 'mine' && window.placeCurrentUser ? '이 지역에 저장한 장소가 없어요.' : mode === 'mine' ? '' : '이 조건에 맞는 장소가 아직 없어요.';
+      status.textContent = text; setMapNotice('empty', text); return;
+    }
     const allowed = selectedCategories();
     const namedRecords = records.filter(record => allowed.has(category(record.category)) && matchesPersonalFilters(record.visit_status, record.tags) && (record.name || (record.alias && record.alias.trim()) || /^\d+$/.test(record.place_id)));
+    setMapNotice('empty', !namedRecords.length ? '선택한 조건에 해당하는 기록이 없어요.' : '');
     status.textContent = !namedRecords.length ? '선택한 조건에 해당하는 기록이 없어요.' : mode === 'popular' ? '지역 저장자 수를 기준으로 집계합니다.' : `${namedRecords.length}개의 장소`;
     if (hasMore) status.textContent += mode === 'mine' ? ' 더 보기로 나머지 장소를 불러올 수 있어요.' : ' 지역 기록 중 처음 100개만 표시합니다.';
     namedRecords.forEach(record => {
       const li = document.createElement('li'), isLegacy = /^\d+$/.test(record.place_id), link = document.createElement(isLegacy ? 'a' : 'button');
       if (isLegacy) { link.href = `https://place.map.kakao.com/${record.place_id}`; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = record.alias || '기존 카카오 장소 보기'; }
-      else { link.type = 'button'; link.className = 'saved-place-name'; link.textContent = record.alias || record.name; link.addEventListener('click', () => { const place = live.find(item => item.id === record.place_id); if (place) { showDetail(place); revealMap(); detail.focus({ preventScroll: true }); } }); }
+      else { link.type = 'button'; link.className = 'saved-place-name';
+        const title = document.createElement('span'); title.className = 'saved-place-title'; title.textContent = record.alias || record.name; link.append(title);
+        const meta = [record.category_name, record.address].filter(Boolean).join(' · ');
+        if (meta) { const sub = document.createElement('span'); sub.className = 'saved-place-meta'; sub.textContent = meta; link.append(sub); } link.addEventListener('click', () => { const place = live.find(item => item.id === record.place_id); if (place) { showDetail(place); revealMap(); detail.focus({ preventScroll: true }); } }); }
       li.append(link);
       if (mode === 'mine') {
         const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '삭제';
@@ -163,7 +176,7 @@
     if (!region || (append && (mode !== 'mine' || !nextCursor || loadingMore))) return;
     const cursor = append ? nextCursor : null, version = ++generation;
     if (append) { loadingMore = true; moreButton.disabled = true; }
-    else { hasMore = false; nextCursor = null; loadingMore = false; moreButton.hidden = true; moreButton.disabled = false; }
+    else { hasMore = false; nextCursor = null; loadingMore = false; moreButton.hidden = true; moreButton.disabled = false; setMapNotice('loading', '불러오는 중...'); }
     try {
       const params = new URLSearchParams({ sido: region.sido, district: region.district, mode });
       if (cursor) params.set('cursor', cursor);
@@ -176,7 +189,7 @@
       hasMore = !!data.hasMore; nextCursor = mode === 'mine' && typeof data.nextCursor === 'string' ? data.nextCursor : null;
       live = records.filter(r => r.name && Number.isFinite(Number(r.longitude)) && Number.isFinite(Number(r.latitude))).map(r => ({ id: r.place_id, name: r.alias || r.name, address: r.address, category: r.category, categoryName: r.category_name, categoryMajor: r.category_major, categoryMiddle: r.category_middle, visitStatus: r.visit_status, visitDate: r.visit_date, note: r.note, tags: r.tags, x: r.longitude, y: r.latitude, dataVersion: r.data_version })); renderRecords();
       renderMarkers();
-    } catch (error) { if (version !== generation) return; if (!append) { records = []; live = []; hasMore = false; nextCursor = null; $('saved-places').replaceChildren(); renderMarkers(); } status.textContent = append ? `장소를 더 불러오지 못했어요. ${error.message}` : error.message; }
+    } catch (error) { if (version !== generation) return; if (!append) { records = []; live = []; hasMore = false; nextCursor = null; $('saved-places').replaceChildren(); renderMarkers(); } status.textContent = append ? `장소를 더 불러오지 못했어요. ${error.message}` : error.message; if (!append) setMapNotice('error', error.message); }
     finally { if (version === generation) { loadingMore = false; moreButton.disabled = false; moreButton.hidden = mode !== 'mine' || !nextCursor; } }
   }
   document.addEventListener('place-auth-change', event => { if (awaitingInitialAuth) { awaitingInitialAuth = false; mode = event.detail.signedIn ? 'mine' : 'popular'; document.querySelectorAll('.place-view').forEach(button => { const active = button.dataset.view === mode; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); }); } if (!event.detail.signedIn) { live = []; records = []; hasMore = false; nextCursor = null; moreButton.hidden = true; setVisitIntent('again'); tagFilter.value = ''; if (mode === 'mine') { mode = 'popular'; document.querySelectorAll('.place-view').forEach(button => { const active = button.dataset.view === mode; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); }); } $('saved-places').replaceChildren(); renderMarkers(); } updatePersonalFilters(); if (region) loadRecords(); });
@@ -213,7 +226,7 @@
     awaitingInitialAuth = false;
     mode = button.dataset.view; selectedUser = null; setVisitIntent('again');
     updatePersonalFilters();
-    live = []; records = []; hasMore = false; nextCursor = null; moreButton.hidden = true; $('saved-places').replaceChildren(); renderMarkers(); status.textContent = '불러오는 중...';
+    live = []; records = []; hasMore = false; nextCursor = null; moreButton.hidden = true; $('saved-places').replaceChildren(); renderMarkers(); status.textContent = '불러오는 중...'; setMapNotice('loading', '불러오는 중...');
     document.querySelectorAll('.place-view').forEach(item => { const active = item === button; item.classList.toggle('is-active', active); item.setAttribute('aria-pressed', String(active)); });
     loadRecords();
   }));

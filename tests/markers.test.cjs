@@ -97,6 +97,7 @@ test('adding a search result gives the marker a stable bounded hit target', asyn
   assert.equal(hit.attrs['aria-pressed'], undefined); assert.ok(Math.abs(Number(icon.attrs.transform.slice(6, -1)) - baseScale) < 1e-9, 'closing restores marker size');
   const savedRow = get('saved-places').children[0];
   assert.equal(savedRow.children[0].tag, 'button');
+  assert.ok(savedRow.children[0].children.some(child => child.className === 'saved-place-title'), 'list item shows the place name in its own element');
   savedRow.children[0].click(); assert.equal(get('place-detail').hidden, false);
   assert.equal(get('place-personal-details').hidden, false);
   assert.equal(get('place-personal-note').textContent, '개인 메모');
@@ -123,6 +124,7 @@ test('adding a search result gives the marker a stable bounded hit target', asyn
   failRecords = true; view.click(); await new Promise(resolve => setImmediate(resolve));
   assert.equal(svg.children.some(child => child.id === 'place-markers'), false, 'failed view reload cannot retain old private markers');
   assert.equal(get('place-detail').hidden, true);
+  assert.equal(get('map-notice').hidden, false, 'load failure is also explained inside the map'); assert.equal(get('map-notice').dataset.kind, 'error');
   for (const fn of listeners['place-auth-change']) fn({detail:{signedIn:false}});
   assert.equal(get('saved-places').children.length, 0, 'logout immediately removes private places');
   assert.equal(get('place-detail').hidden, true, 'logout hides previously open place detail');

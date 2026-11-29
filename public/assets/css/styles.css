@@ -155,3 +155,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 #region-map .place-marker-hit.is-selected .marker-icon{fill:#183f94;stroke:#fff;stroke-width:1.6px;vector-effect:non-scaling-stroke;filter:drop-shadow(0 2px 3px #0b1f4a73)}
 .place-detail[data-dock=top]{top:16px;bottom:auto}.place-detail[data-dock=bottom]{top:auto;bottom:16px}
 @media(max-width:760px){.place-detail[data-dock=top]{top:8px;bottom:auto}.place-detail[data-dock=bottom]{top:auto;bottom:70px}}
+
+/* 지도 안 상태 안내와 목록 항목의 업종·주소 보조 줄 */
+.map-notice{position:absolute;z-index:2;left:50%;top:16px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 150px);margin:0;padding:9px 14px;border:1px solid #d5dfd1;border-radius:999px;background:#fffffff2;color:#31523e;box-shadow:0 4px 14px #35504017;font-size:13px;line-height:1.4;text-align:center;pointer-events:none}.map-notice[hidden]{display:none}.map-notice[data-kind=error]{border-color:#e2b8b0;background:#fff5f3;color:#8a3a2c}
+.saved-places button.saved-place-name{display:grid;gap:2px;justify-items:start;text-decoration:none}.saved-place-title{text-decoration:underline;text-underline-offset:3px}.saved-place-meta{font-size:12px;font-weight:400;color:#667c6a;text-align:left;overflow-wrap:anywhere}
+@media(max-width:760px){.map-notice{max-width:calc(100% - 160px);font-size:12px;border-radius:14px}}
