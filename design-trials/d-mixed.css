@@ -1,0 +1,52 @@
+/* 방식 3: Toss/Banksalad tokens + Naver-map style chips/panel. Layout of index kept. */
+@font-face{font-family:'Pretendard Variable';src:url('/__font.woff2') format('woff2-variations');font-weight:45 920;font-display:swap}
+:root{--ink:#191f28;--muted:#6b7684;--green:#4a98e8;--paper:#fff;--line:#e5e8eb;--surface:#f2f4f6}
+html,body,button,input,select,textarea{font-family:'Pretendard Variable',Pretendard,'Noto Sans KR',system-ui,sans-serif!important;letter-spacing:-.01em;word-break:keep-all}
+body{background:#fff!important;color:#191f28!important}
+.site-header{background:#fff!important;border-bottom:1px solid #e5e8eb!important}
+.site-title{color:#191f28!important;font-weight:800!important;letter-spacing:-.04em!important}
+.auth-header-button,.back-button{background:#f2f4f6!important;color:#333d4b!important;border:0!important;border-radius:10px!important;font-weight:600!important}
+.location-button{color:#191f28!important;font-weight:800!important}
+.location-button::after{background:#3b82d6!important;color:#fff!important;border:0!important;border-radius:50%!important}
+/* 지도 화면 */
+.explore{background:#fff!important}
+.section-top h2{color:#191f28!important;font-weight:800!important}
+.map-card{background:#fff!important;border:1px solid #e5e8eb!important;border-radius:16px!important;box-shadow:none!important;overflow:hidden}
+.map-head{border-bottom:1px solid #f2f4f6}
+.change-button{background:#f2f4f6!important;border:0!important;border-radius:10px!important;color:#333d4b!important;font-weight:600!important}
+.place-views .place-view{border:0!important;background:transparent!important;color:#8b95a1!important;font-weight:600!important;border-bottom:2px solid transparent!important;border-radius:0!important}
+.place-views .place-view[aria-pressed=true],.place-views .place-view.active{color:#191f28!important;border-bottom-color:#191f28!important;font-weight:700!important}
+/* 방문 의향 = 네이버식 pill 칩 */
+.map-intent-filters button{border:1px solid #e5e8eb!important;background:#fff!important;color:#4e5968!important;border-radius:999px!important;padding:7px 14px!important;font-weight:600!important;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.map-intent-filters button[aria-pressed=true]{background:#e8f2fd!important;border-color:#4a98e8!important;color:#2c5fa8!important;font-weight:700!important}
+.map-stage{background:#eef1f3!important}
+/* 상세 패널·목록: 평면 면 + 1px 선 */
+.place-detail{background:#fff!important;border:1px solid #e5e8eb!important;border-radius:16px!important;box-shadow:0 4px 16px rgba(0,0,0,.1)!important;color:#191f28!important}
+.place-results{background:#fff!important;border:1px solid #e5e8eb!important;border-radius:16px!important}
+.place-results li{border-bottom:1px solid #f2f4f6}
+.place-results strong{color:#191f28!important;font-weight:700}
+.place-results p{color:#6b7684!important}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #bcd9f6!important;outline-offset:2px}
+input,select{border:1px solid #e5e8eb!important;border-radius:10px!important;background:#fff!important}
+input:focus{border-color:#4a98e8!important}
+/* 데스크톱: 네이버지도식 좌측 목록 + 우측 지도 */
+@media(min-width:1000px){
+ .map-layout{display:grid!important;grid-template-columns:380px minmax(0,1fr)!important;gap:16px!important;align-items:start}
+ .map-layout>.place-results{order:-1;max-height:calc(clamp(440px,65vh,620px) + 150px);overflow:auto}
+ .map-layout>.map-card{min-width:0}
+}
+@media(max-width:760px){.map-intent-filters button{padding:6px 11px!important}}
+/* 정리: 강조색을 초록 하나로 통일 */
+.place-marker-hit .marker-icon{fill:#4a98e8}
+.place-marker-hit.is-selected .marker-icon{fill:#2f6fbf!important;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+#place-search-open{background:#3b82d6!important;color:#fff!important;border:0!important;border-radius:14px!important;font-weight:700!important}
+.place-legend{background:#fff!important;border:1px solid #e5e8eb!important;border-radius:12px!important;box-shadow:0 2px 8px rgba(0,0,0,.08)!important}
+.featured-link{color:#6b7684!important;font-weight:600!important;opacity:1!important}
+.featured-link:hover{color:#2c5fa8!important}
+.map-controls button,.map-zoom button{background:#fff!important;border-color:#e5e8eb!important;color:#333d4b!important}
+input[type=checkbox],input[type=radio]{accent-color:#4a98e8}
+.place-results strong{text-decoration:none!important}
+/* 헤더: '지금 어디에 있나요?' 회색 박스 제거(글자만), 취향지도 제목은 클릭 가능 */
+.back-button{background:transparent!important;box-shadow:none!important;padding-left:4px!important;padding-right:4px!important}
+.back-button:hover{background:transparent!important;color:#2c5fa8!important;text-decoration:underline;text-underline-offset:4px}
+.site-title[role=link]{cursor:pointer}
