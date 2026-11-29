@@ -29,7 +29,9 @@
 
 - 사용자 확인 후 운영 D1을 `wrangler d1 export`로 레포 밖 `work-data/prefer-place-backups/d1-prefer-place-before-0016-20261129-1143.sql`(2.2MB, 계정 정보 포함이므로 공유·커밋 금지)에 백업했습니다.
 - 사용자 확인 후 `wrangler d1 migrations apply prefer-place --remote`로 `0016_board.sql`을 적용했습니다. 원격 목록에서 적용 완료, 게시판 테이블 4개와 인덱스 2개 생성을 확인했습니다(기존 테이블 변경 없음).
-- 남은 일: 게시판 코드 푸시(= 운영 자동 배포, 사용자 확인 필요), 운영 읽기 중심 스모크, 사이트맵 포함 여부 결정, README 갱신.
+- 사용자 확인 후 `main`을 `c48682c`까지 푸시했고 Production 배포(`bc2e4027`)를 확인했습니다. 운영 읽기 중심 스모크: 홈의 `/board.html` 링크, `/board` 페이지, `board.js`·지역 JSON 200, `GET /api/board/posts`가 JSON(`{posts:[]}`)으로 응답, 잘못된 지역·빈 POST는 400. CSP의 `connect-src`에 공공 카탈로그 도메인이 있어 장소 첨부 검색이 가능합니다.
+- 확인하지 못한 것: 운영에서의 실제 글쓰기·공감·댓글·장소 첨부(쓰기 시험은 사용자 허락 필요), 실기기 모바일 화면.
+- 남은 일: 사이트맵 포함 여부 결정, README 갱신, (선택) 운영 쓰기 시험.
 
 ## 게시판 4-C: 공감·댓글 화면 (2026-11-29, 로컬 커밋만 — 운영 미적용·미푸시)
 
