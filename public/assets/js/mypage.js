@@ -48,7 +48,6 @@
         $('mypage-place-list').replaceChildren();
         $('profile-form').reset(); $('password-form').reset();
         $('place-record-search').value = ''; $('place-visit-filter').value = 'all'; category = 'all';
-        $('export-places').disabled = true;
         dialog.querySelectorAll('[data-category]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.category === 'all')));
         $('profile-status').textContent = ''; $('password-status').textContent = ''; $('mypage-places-status').textContent = '';
         showAvatar();
@@ -88,7 +87,6 @@
   }
   function renderPlaces() {
     const list = $('mypage-place-list'); list.replaceChildren();
-    $('export-places').disabled = !records.length;
     const visible = records.filter(matchesPlaceFilters);
     $('mypage-places-status').textContent = visible.length ? `${visible.length}개의 장소` : (records.length ? '조건에 맞는 장소가 없어요.' : '아직 저장한 장소가 없어요. 지도에서 장소를 추가해 보세요.');
     visible.forEach(record => {
@@ -127,16 +125,8 @@
       info.append(details); li.append(info); list.append(li);
     });
   }
-  async function loadPlaces() { const generation = ++loadGeneration, epoch = authEpoch; records = []; $('mypage-place-list').replaceChildren(); $('export-places').disabled = true; $('mypage-places-status').textContent = '불러오는 중...'; try { const result = await api('/api/places/records?mode=mypage'); if (generation !== loadGeneration || epoch !== authEpoch) return; records = result.records || []; renderPlaces(); } catch (error) { if (generation === loadGeneration && epoch === authEpoch) $('mypage-places-status').textContent = error.message; } }
+  async function loadPlaces() { const generation = ++loadGeneration, epoch = authEpoch; records = []; $('mypage-place-list').replaceChildren(); $('mypage-places-status').textContent = '불러오는 중...'; try { const result = await api('/api/places/records?mode=mypage'); if (generation !== loadGeneration || epoch !== authEpoch) return; records = result.records || []; renderPlaces(); } catch (error) { if (generation === loadGeneration && epoch === authEpoch) $('mypage-places-status').textContent = error.message; } }
   dialog?.querySelectorAll('[data-category]').forEach(button => button.addEventListener('click', () => { category = button.dataset.category; dialog.querySelectorAll('[data-category]').forEach(item => item.setAttribute('aria-pressed', String(item === button))); renderPlaces(); }));
   $('place-record-search')?.addEventListener('input', renderPlaces);
   $('place-visit-filter')?.addEventListener('change', renderPlaces);
-  $('export-places')?.addEventListener('click', () => {
-    if (!window.placeCurrentUser || !records.length) return;
-    const exportedAt = new Date().toISOString();
-    const payload = { format: 'prefer-place-records-v1', exportedAt, records: records.map(record => ({ placeId: record.place_id, name: record.name || '', alias: record.alias || '', address: record.address || '', sido: record.region_sido, district: record.region_district, category: record.category, latitude: record.latitude ?? null, longitude: record.longitude ?? null, note: record.note || '', visitStatus: record.visit_status || '', visitDate: record.visit_date || '', tags: record.tags || [], isPublic: !!window.placeCurrentUser.places_public })) };
-    const objectUrl = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], {type:'application/json;charset=utf-8'}));
-    const link = document.createElement('a'); link.href = objectUrl; link.download = `prefer-place-${exportedAt.slice(0,10)}.json`; document.body.append(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-  });
 })();
