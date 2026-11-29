@@ -147,3 +147,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @media(max-width:760px){.site-header,.site-header:has(#back-home:not([hidden])){min-height:70px;height:auto;gap:8px}.site-title{font-size:24px}.site-header #back-home{order:3;flex-basis:100%;font-size:16px}.auth-header{gap:6px}.auth-header-button{padding:8px 10px}.recent-regions{width:min(340px,100%)}.recent-region-remove{min-width:44px;min-height:44px}.location-scene:has(.recent-regions:not([hidden])){min-height:620px}}
 
 .view-tip.tip-touch-visible .view-tooltip{visibility:visible;opacity:1}.view-tip.tip-dismissed .view-tooltip{visibility:hidden;opacity:0}
+
+/* 모바일: 범례가 지도를 가리지 않도록 아이콘 중심으로 줄입니다. 항목 이름은 스크린 리더용으로 유지합니다. */
+@media(max-width:760px){.place-legend{top:8px;right:8px;padding:6px 8px 8px;font-size:11px}.place-legend label{display:flex;align-items:center;gap:6px;padding:6px 0}.place-legend label span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}

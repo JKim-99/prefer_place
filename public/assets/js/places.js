@@ -52,7 +52,10 @@
   function renderMarkers() {
     svg.querySelector('#place-markers')?.remove(); markerTargets = []; hoveredMarker = null; hideInfo();
     if (!region || !live.length) return;
-    const vb = svg.viewBox.baseVal, size = Math.max(vb.width, vb.height) * .045;
+    const vb = svg.viewBox.baseVal, box = svg.getBoundingClientRect();
+    // 화면이 좁아 지도가 축소돼도 핀과 터치 영역이 너무 작아지지 않도록 화면 픽셀 기준 최소 크기를 보장합니다.
+    const unitsPerPixel = box.width > 0 && box.height > 0 ? Math.max(vb.width / box.width, vb.height / box.height) : 0;
+    const size = Math.max(Math.max(vb.width, vb.height) * .045, 30 * unitsPerPixel), hitRadius = Math.max(size * .55, 20 * unitsPerPixel);
     const group = document.createElementNS('http://www.w3.org/2000/svg', 'g'); group.id = 'place-markers';
     live.filter(p => selectedCategories().has(category(p.category)) && matchesPersonalFilters(p.visitStatus, p.tags)).forEach(p => {
       const position = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -63,7 +66,7 @@
       const hit = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       hit.setAttribute('class', 'place-marker-hit'); hit.setAttribute('tabindex', '0'); hit.setAttribute('role', 'button'); hit.setAttribute('aria-label', `${p.name} 장소 정보 보기`);
       const hitArea = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      hitArea.setAttribute('class', 'place-marker-hit-area'); hitArea.setAttribute('cx', '0'); hitArea.setAttribute('cy', '0'); hitArea.setAttribute('r', String(size * .55));
+      hitArea.setAttribute('class', 'place-marker-hit-area'); hitArea.setAttribute('cx', '0'); hitArea.setAttribute('cy', '0'); hitArea.setAttribute('r', String(hitRadius));
       hitArea.setAttribute('fill', '#000'); hitArea.setAttribute('fill-opacity', '0');
       const symbol = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       symbol.setAttribute('transform', `scale(${size / 32})`); symbol.setAttribute('pointer-events', 'none');
