@@ -8,7 +8,7 @@
   <meta name="description" content="좋아하는 장소와 그 이유를 모으는 나만의 취향 지도">
   <meta name="theme-color" content="#f4f0e7">
   <title>취향지도 — 좋아하는 장소를 모으는 지도</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=64">
+  <link rel="stylesheet" href="assets/css/styles.css?v=66">
   <script src="assets/js/app.js?v=23" defer></script>
   <script src="assets/js/auth.js?v=12" defer></script>
   <script src="assets/js/catalog.js?v=2" defer></script>
@@ -54,6 +54,6 @@
     <label id="gender-field" hidden>성별 (선택)<select name="gender"><option value="">선택하지 않음</option><option value="female">여성</option><option value="male">남성</option><option value="other">기타</option><option value="undisclosed">응답하지 않음</option></select></label>
     <label id="remember-field" class="remember-label"><input id="remember-id" type="checkbox"> 아이디 저장</label>
     <p class="auth-error" id="auth-error" role="alert"></p><button class="auth-submit" type="submit">로그인</button></form><p class="auth-switch-text"><span id="auth-switch-label">아직 계정이 없나요?</span> <button type="button" id="auth-switch">회원가입</button></p></dialog>
-  <dialog id="region-dialog" aria-labelledby="dialog-title"><div class="dialog-head"><div><h2 id="dialog-title">지금 어디에 있나요?</h2><p>현재 지역을 목록에서 직접 선택해 주세요.</p></div><button class="close-button" id="close-picker" type="button" aria-label="지역 선택 닫기">×</button></div><label class="region-search-label" for="region-search">지역 검색</label><input id="region-search" type="search" placeholder="시·도 또는 시·군·구 이름" autocomplete="off" aria-describedby="region-search-status"><p id="region-search-status" role="status"></p><ul id="region-search-results" class="region-search-results" aria-label="지역 검색 결과" hidden></ul><div class="picker-columns"><section><h3><span>01</span> 시·도 선택</h3><div class="picker-list" id="sido-list" aria-label="시도 목록"></div></section><section><h3><span>02</span> 시·군·구 선택</h3><div class="picker-list" id="sigungu-list" aria-label="시군구 목록"><p class="list-placeholder">먼저 시·도를 선택해 주세요.</p></div></section></div><div class="dialog-footer"><button id="confirm-region" type="button" disabled>선택 완료 <span aria-hidden="true">→</span></button></div></dialog>
+  <dialog id="region-dialog" aria-labelledby="dialog-title"><div class="dialog-head"><div><h2 id="dialog-title">지금 어디에 있나요?</h2><p>현재 지역을 목록에서 직접 선택해 주세요.</p></div><button class="close-button" id="close-picker" type="button" aria-label="지역 선택 닫기">×</button></div><label class="region-search-label" for="region-search">지역 검색</label><input id="region-search" type="search" placeholder="시·도 또는 시·군·구 이름" autocomplete="off" aria-describedby="region-search-status"><p id="region-search-status" role="status"></p><ul id="region-search-results" class="region-search-results" aria-label="지역 검색 결과" hidden></ul><div class="picker-columns"><section><h3><span>01</span> 시·도 선택</h3><div class="picker-list" id="sido-list" aria-label="시도 목록"></div></section><section><h3><span>02</span> 시·군·구 선택</h3><div class="picker-list" id="sigungu-list" aria-label="시군구 목록"><p class="list-placeholder">먼저 시·도를 선택해 주세요.</p></div></section></div><div class="dialog-footer"><button id="confirm-region" type="button" disabled>선택 완료</button></div></dialog>
 </body>
 </html>
