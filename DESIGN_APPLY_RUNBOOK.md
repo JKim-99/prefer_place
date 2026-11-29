@@ -1,12 +1,11 @@
 # 디자인 적용·검토 실행 지침 (메인 브랜치용)
 
-작성: 2026-11-29. **사용자가 "디자인 변경 작업을 시작하자"고 요청했을 때만** 이 문서를 따른다. 무엇을 적용하는지는 [DESIGN_IMPLEMENTATION_PLAN.md](DESIGN_IMPLEMENTATION_PLAN.md)(값·화면별 기준), 어떻게 적용하고 검토하는지는 이 문서(순서·명령·완료 기준)가 정한다. 시안은 `design-trials` 브랜치의 `design-trials/`에 있다. 기능 작업이 끝났는지, 작업 중인 미커밋 변경이 있는지부터 확인한다.
+작성: 2026-11-29. **사용자가 "디자인 변경 작업을 시작하자"고 요청했을 때만** 이 문서를 따른다. 무엇을 적용하는지는 [DESIGN_IMPLEMENTATION_PLAN.md](DESIGN_IMPLEMENTATION_PLAN.md)(값·화면별 기준), 어떻게 적용하고 검토하는지는 이 문서(순서·명령·완료 기준)가 정한다. 시안은 `main`의 `design-trials/` 폴더에 있다(2026-11-29 커밋 확인: 시안 커밋이 의도와 달리 `main`에 들어가 푸시됨. 같은 이름의 `design-trials` 브랜치는 시안 이전 시점에 멈춘 빈 브랜치이므로 쓰지 않는다). 기능 작업이 끝났는지, 작업 중인 미커밋 변경이 있는지부터 확인한다.
 
 ## 1. 시작 전 확인
 
 1. `AGENTS.md`, `HARNESS.md`, `DESIGN_GUIDELINES.md`, 위 두 문서를 읽는다. `git status`, 현재 브랜치와 원격 상태를 확인한다. 다른 세션의 변경과 겹치는 HTML·CSS·JS는 보존한다.
-2. 디자인 작업 브랜치를 새로 만든다(예: `design-apply`). 시안 브랜치를 통째로 병합하지 않는다. 필요한 파일만 가져온다.
-   `git checkout design-trials -- DESIGN_IMPLEMENTATION_PLAN.md DESIGN_APPLY_RUNBOOK.md design-trials/` (메인에 문서가 이미 있으면 생략)
+2. **최신 `main`에서 디자인 작업 브랜치를 새로 만든다**(예: `git switch -c design-apply`). 시안 문서와 `design-trials/` 폴더는 이미 `main`에 있으므로 병합·체크아웃이 필요 없다. 시안 CSS는 덮어쓰기용 별도 파일이라 원본 `styles.css`와 충돌하지 않는다. 적용은 시안을 병합하지 않고 **최신 `main`의 `styles.css`·`places.js` 등에 값을 직접 옮기는 방식**으로 한다(그 사이 게시판 규칙 `.board-*` 등이 추가됐다). 모든 작업 전후에 `git branch --show-current`로 브랜치를 확인한다.
 3. **사용자에게 미결정 항목을 확인**한다: 인덱스 큰 원(회녹색)의 색, 제목 안 `em` 강조·`선택 완료 →` 같은 문구/글리프 변경 허용 여부, 게시판 화면 범위. 답이 없으면 기존 유지.
 4. 현재 사이트에는 게시판(`게시판` 버튼, `.board-*` 규칙)과 마이페이지가 있다. 적용 범위에 포함해 같은 토큰을 쓰되 **동작·API·데이터는 바꾸지 않는다.**
 

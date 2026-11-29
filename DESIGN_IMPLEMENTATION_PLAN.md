@@ -1,11 +1,11 @@
 # 디자인 시안 적용 지시서 (방식 3: 토스·뱅크샐러드 토큰 + 네이버지도 구조 + 파스텔 하늘색)
 
-작성: 2026-11-29. 이 문서는 **지금 적용하라는 지시가 아니다.** 메인 브랜치의 기능 작업이 끝난 뒤 사용자가 "디자인 변경 작업을 시작하자"고 요청하면 이 문서대로 진행한다. 시안은 `design-trials` 브랜치의 `design-trials/`에 있다(`d-mixed.css`, `trial.js`, `serve.cjs`). 시안은 원본 위에 덮어쓴 임시 CSS이므로 **그대로 복사하지 말고 원본 CSS에 옮겨 정리한다.**
+작성: 2026-11-29. 이 문서는 **지금 적용하라는 지시가 아니다.** 메인 브랜치의 기능 작업이 끝난 뒤 사용자가 "디자인 변경 작업을 시작하자"고 요청하면 이 문서대로 진행한다. 시안은 `main`의 `design-trials/` 폴더에 있다(2026-11-29 커밋 확인: 시안 커밋이 의도와 달리 `main`에 들어가 푸시됨. 같은 이름의 `design-trials` 브랜치는 시안 이전 시점에 멈춘 빈 브랜치이므로 쓰지 않는다)(`d-mixed.css`, `trial.js`, `serve.cjs`). 시안은 원본 위에 덮어쓴 임시 CSS이므로 **그대로 복사하지 말고 원본 CSS에 옮겨 정리한다.**
 
 ## 0. 시작 전
 
 1. `AGENTS.md`, `HARNESS.md`, `DESIGN_GUIDELINES.md`를 읽고 `git status`로 작업 중인 변경을 확인한다. 기능 작업의 미커밋 변경을 덮어쓰지 않는다.
-2. 시안 확인: `git show design-trials:design-trials/d-mixed.css`로 값을 보고, 시안 서버는 `git worktree`나 체크아웃 후 `node design-trials/serve.cjs d-mixed 8811`로 띄운다(샘플 장소 API 포함, 글꼴 파일은 별도 다운로드 필요, 아래 3절).
+2. 시안 확인: `design-trials/d-mixed.css`·`e-skills.css`로 값을 보고, 시안 서버는 `node design-trials/serve.cjs d-mixed 8811`로 띄운다(샘플 장소 API 포함, 글꼴 파일은 별도 다운로드 필요, 아래 3절).
 3. 기능·API·데이터·DOM 선택자·이벤트 연결은 바꾸지 않는다. 스타일과 아주 작은 헤더 동작(2절 4번)만 변경한다. 사용자가 제거한 요소(소개 문구 등)는 되살리지 않는다.
 4. 정적 자산 캐시 버전(`styles.css?v=`)을 올리고, HTML 안의 숨은 마이페이지 복사본(`index.html`)과 `mypage.html`의 버전도 맞춘다.
 
