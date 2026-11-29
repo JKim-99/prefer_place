@@ -78,9 +78,11 @@
     svg.querySelector('#place-markers')?.remove(); markerTargets = []; hoveredMarker = null; hideInfo();
     if (!region || !live.length) return;
     const vb = svg.viewBox.baseVal, box = svg.getBoundingClientRect();
-    // 화면이 좁아 지도가 축소돼도 핀과 터치 영역이 너무 작아지지 않도록 화면 픽셀 기준 최소 크기를 보장합니다.
+    // 좁은 화면(760px 이하)에서 지도가 축소돼도 핀과 터치 영역이 너무 작아지지 않도록 화면 픽셀 기준 최소 크기를 보장합니다.
     const unitsPerPixel = box.width > 0 && box.height > 0 ? Math.max(vb.width / box.width, vb.height / box.height) : 0;
-    const size = Math.max(Math.max(vb.width, vb.height) * .045, 30 * unitsPerPixel), hitRadius = Math.max(size * .55, 20 * unitsPerPixel);
+    // 최소 크기 보정은 좁은 화면에서만 적용하고, 데스크톱은 원래 크기를 유지합니다.
+    const compact = box.width > 0 && box.width <= 760, baseSize = Math.max(vb.width, vb.height) * .045;
+    const size = compact ? Math.max(baseSize, 30 * unitsPerPixel) : baseSize, hitRadius = compact ? Math.max(size * .55, 20 * unitsPerPixel) : size * .55;
     const group = document.createElementNS('http://www.w3.org/2000/svg', 'g'); group.id = 'place-markers';
     live.filter(p => selectedCategories().has(category(p.category)) && matchesPersonalFilters(p.visitStatus, p.tags)).forEach(p => {
       const position = document.createElementNS('http://www.w3.org/2000/svg', 'g');
