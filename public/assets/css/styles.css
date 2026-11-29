@@ -313,4 +313,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .map-layout>.map-card{min-width:0}
 }
 @media(max-width:760px){.map-intent-filters button{padding:8px 12px}}
-
+/* design-apply 6단계: 마이페이지 */
+.mypage-tabs{gap:0;margin:20px 0;border-bottom:1px solid var(--rule)}
+.mypage-tabs button{min-height:44px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--ink-3);padding:12px 16px;font-weight:600}
+.mypage-tabs [aria-pressed=true]{background:transparent;border-bottom-color:var(--ink);color:var(--ink);font-weight:800}
+.category-tabs button,.mypage-place-list button[aria-pressed]{border:1px solid var(--rule-strong);border-radius:999px;background:var(--paper);color:var(--ink-2);padding:8px 16px;font-weight:600}
+.category-tabs [aria-pressed=true],.mypage-place-list button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-weak);color:var(--accent-text);font-weight:700}
+.profile-page-back{border:0;border-radius:var(--r1);background:var(--surface);color:var(--ink-2);font-weight:600}
+.profile-page .mypage-dialog{border:1px solid var(--rule);border-radius:var(--r3);box-shadow:none}
+.visibility-card{border:1px solid var(--rule);background:var(--surface)}
