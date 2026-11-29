@@ -5,7 +5,7 @@
   --paper:#fff;--surface:#f7f8fa;--map-bg:#eef1f3;
   --ink:#191f28;--ink-2:#4e5968;--ink-3:#6b7684;--ink-off:#8b95a1;
   --rule:#d9dde2;--rule-soft:#eef0f3;
-  --accent:#4a98e8;--accent-strong:#2f6fbf;--accent-fill:#2c68b5;--accent-weak:#e8f2fd;--focus:#9cc7f3;--on-accent:#fff;
+  --accent:#4a98e8;--accent-strong:#2f6fbf;--accent-fill:#2c68b5;--accent-weak:#e8f2fd;--focus:#2c68b5;--on-accent:#fff;
   --r1:8px;--r2:12px;
 }
 html,body{overflow-x:clip}
