@@ -261,3 +261,12 @@ button,input,select,textarea{font-family:var(--font)}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[role=link]:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px;transition:none}
 .location-button,.location-button:hover,.location-button:active,.visual-spark,.visual-pin,.visual-dot,.visual-card,.atlas-label,.map-card,.place-view.is-active,.place-search-box button,.place-legend,.picker-list button.is-selected{box-shadow:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* design-apply 3단계: 공통 헤더 */
+.site-header{background:var(--paper);border-bottom:1px solid var(--rule)}
+.site-title{color:var(--ink);font-weight:800;letter-spacing:-.04em;cursor:pointer}
+.site-header .back-button{border:0;background:transparent;color:var(--ink-2);font-weight:600;padding:0 4px}
+.site-header .back-button:hover{color:var(--accent-text);text-decoration:underline;text-underline-offset:4px}
+.auth-header-button{border:0;border-radius:var(--r1);background:var(--surface);color:var(--ink-2);font-weight:600}
+.auth-header-button:hover{background:var(--rule);color:var(--ink)}
+.auth-header-button[aria-current=page]{background:var(--accent-weak);color:var(--accent-text);font-weight:800}
+

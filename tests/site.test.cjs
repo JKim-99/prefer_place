@@ -94,3 +94,12 @@ test('board posts carry like and comment controls that also stay textContent-onl
   assert.match(script, /text\.textContent = comment\.body/);
   assert.match(script, /openReport\('comment'/);
 });
+
+test('the header title acts as a keyboard-accessible link back to the first screen', () => {
+  const app = readFileSync(resolve(root, 'public/assets/js/app.js'), 'utf8');
+  assert.match(app, /querySelector\('\.site-title'\)/);
+  assert.match(app, /setAttribute\('role', 'link'\)/);
+  assert.match(app, /setAttribute\('tabindex', '0'\)/);
+  assert.match(app, /event\.key === 'Enter' \|\| event\.key === ' '/);
+  assert.match(app, /\$\('back-home'\)\.click\(\)/);
+});

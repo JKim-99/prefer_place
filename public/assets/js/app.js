@@ -125,6 +125,15 @@
     window.scrollTo(0, 0); $('open-picker').focus({ preventScroll: true });
   });
 
+  // 헤더의 '취향지도' 제목도 첫 화면으로 돌아가는 링크처럼 동작합니다(이미 첫 화면이면 맨 위로만 이동).
+  const siteTitle = document.querySelector('.site-title');
+  if (siteTitle && !siteTitle.hasAttribute('href')) {
+    siteTitle.setAttribute('role', 'link'); siteTitle.setAttribute('tabindex', '0'); siteTitle.setAttribute('aria-label', '취향지도 첫 화면으로');
+    const goHome = () => { if (!$('explore').hidden) $('back-home').click(); else window.scrollTo(0, 0); };
+    siteTitle.addEventListener('click', goHome);
+    siteTitle.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); goHome(); } });
+  }
+
   function rings(geometry) { return geometry.type === 'Polygon' ? geometry.coordinates : geometry.coordinates.flat(); }
   const project = ([x, y]) => [x * Math.cos(36.5 * Math.PI / 180), -y];
   function neighborhoodCenter(geometry) {
