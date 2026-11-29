@@ -163,7 +163,7 @@
       if (isLegacy) { link.href = `https://place.map.kakao.com/${record.place_id}`; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = record.alias || '기존 카카오 장소 보기'; }
       else { link.type = 'button'; link.className = 'saved-place-name';
         const title = document.createElement('span'); title.className = 'saved-place-title'; title.textContent = record.alias || record.name; link.append(title);
-        const meta = [record.category_name, record.address].filter(Boolean).join(' · ');
+        const meta = [record.category_name, record.address].filter(Boolean).join('\n');
         if (meta) { const sub = document.createElement('span'); sub.className = 'saved-place-meta'; sub.textContent = meta; link.append(sub); } link.addEventListener('click', () => { const place = live.find(item => item.id === record.place_id); if (place) { showDetail(place); revealMap(); detail.focus({ preventScroll: true }); } }); }
       li.append(link);
       if (mode === 'mine') {
