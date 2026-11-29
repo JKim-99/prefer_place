@@ -1,8 +1,9 @@
 const { test } = require('node:test');
 const { execFileSync } = require('node:child_process');
+const { PY, pyEnv } = require('./py.cjs');
 const { resolve } = require('node:path');
 test('recommendations count all regional users without exposing private records', () => {
-  execFileSync('python3', ['-c', String.raw`
+  execFileSync(PY, ['-c', String.raw`
 import glob, sqlite3, re
 c=sqlite3.connect(':memory:'); c.row_factory=sqlite3.Row
 for f in sorted(glob.glob('migrations/*.sql')): c.executescript(open(f).read())
@@ -30,5 +31,5 @@ assert not any(x in query for x in ['r.note','r.tags','r.visit_date','u.nickname
 c.execute("UPDATE place_records SET visit_intent='' WHERE user_id='0'")
 c.executescript(open('migrations/0015_visit_intent_required.sql').read())
 assert c.execute("SELECT visit_intent FROM place_records WHERE user_id='0'").fetchone()[0]=='again'
-`], {cwd:resolve(__dirname,'..'),stdio:'pipe'});
+`], {cwd:resolve(__dirname,'..'),stdio:'pipe',env:pyEnv()});
 });

@@ -1,9 +1,10 @@
 const { test } = require('node:test');
 const { execFileSync } = require('node:child_process');
+const { PY, pyEnv } = require('./py.cjs');
 const { resolve } = require('node:path');
 
 test('migration preserves records, converts visibility and enforces nickname uniqueness and popularity thresholds', () => {
-  execFileSync('python3', ['-c', String.raw`
+  execFileSync(PY, ['-c', String.raw`
 import glob, sqlite3
 c = sqlite3.connect(':memory:')
 files = sorted(glob.glob('migrations/*.sql'))
@@ -24,5 +25,5 @@ assert c.execute(query,('want',)).fetchone()[0] == 10
 assert c.execute(query,('avoid',)).fetchone() is None
 c.execute("UPDATE users SET places_public=0 WHERE id='0'")
 assert c.execute(query,('again',)).fetchone() is None
-`], { cwd: resolve(__dirname, '..'), stdio: 'pipe' });
+`], { cwd: resolve(__dirname, '..'), stdio: 'pipe', env: pyEnv() });
 });

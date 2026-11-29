@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const { execFileSync } = require('node:child_process');
+const { PY, pyEnv } = require('./py.cjs');
 const { resolve } = require('node:path');
 const assert = require('node:assert/strict');
 test('public CSV import normalizes city districts and safely retains previous records', () => {
@@ -14,5 +15,5 @@ with zipfile.ZipFile(tmp/'data.zip','w') as z:z.writestr('data.csv',data.getvalu
 subprocess.run([sys.executable,str(root/'scripts/import_public_places.py'),'--zip',str(tmp/'data.zip'),'--db',str(tmp/'db.sqlite'),'--version','20260930'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 db=sqlite3.connect(tmp/'db.sqlite'); assert db.execute("select name,category,category_name,category_major,category_middle,category_version,region_district from public_places where id='biz:MA123'").fetchone()==("카페 오'늘",'cafe','카페','음식','비알코올',2,'천안시');assert db.execute("select region_district,category from public_places where id='biz:MA456'").fetchone()==('세종시','restaurant');assert db.execute("select category from public_places where id='biz:MA789'").fetchone()==('beauty',);assert [r[0] for r in db.execute("select category from public_places where id in ('biz:MA790','biz:MA791','biz:MA792','biz:MA793') order by id")] == ['shopping','medical','culture','education'];assert db.execute('select data_version from public_catalog_meta').fetchone()[0]=='20260930'
 `;
-  assert.doesNotThrow(() => execFileSync('python3', ['-c', code, resolve(__dirname, '..')], { encoding: 'utf8', env: { ...process.env, PYTHONPATH: [resolve(__dirname, '../lib'), process.env.PYTHONPATH].filter(Boolean).join(':') } }));
+  assert.doesNotThrow(() => execFileSync(PY, ['-c', code, resolve(__dirname, '..')], { encoding: 'utf8', env: pyEnv({ PYTHONPATH: resolve(__dirname, '../lib') }) }));
 });
