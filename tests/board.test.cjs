@@ -263,7 +263,7 @@ test('the list can be searched by title and sorted, and bad input is rejected', 
   assert.deepEqual(searched.args, ['%카페%']);
   await get('?q=50%25_off');
   assert.deepEqual(db.calls.findLast(c => c.sql.includes('FROM board_posts b JOIN')).args, ['%50\\%\\_off%'], 'LIKE wildcards in the search text are escaped');
-  await get('?sort=views'); assert.match(db.calls.findLast(c => c.sql.includes('FROM board_posts b JOIN')).sql, /ORDER BY b\.view_count DESC/);
+  await get('?sort=views'); assert.match(db.calls.findLast(c => c.sql.includes('FROM board_posts b JOIN')).sql, /ORDER BY b\.view_count DESC, b\.post_no DESC/);
   assert.equal(await status(get('?sort=title%3B--')), 400, 'sort accepts only known names');
   assert.equal(await status(get('?sort=toString')), 400);
   assert.equal(await status(get(`?q=${'x'.repeat(41)}`)), 400);
