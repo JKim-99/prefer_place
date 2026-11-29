@@ -72,3 +72,12 @@
 
 - 확인: 1280px에서 인덱스, 세부 지도, 마커 선택 상세, 헤더 클릭 복귀(샘플 장소 9개, API 대체).
 - 미확인: 모바일 폭, 마이페이지, 대화상자, 로그인 상태, 실제 데이터, 접근성 측정, 인덱스 큰 원 색.
+
+## 7. 스킬 규칙 반영 (시안 E, 2026-11-29)
+
+시안 E(`design-trials/e-skills.css`, `node design-trials/serve.cjs e-skills 8812`)는 [Ilm-Alan/frontend-design](https://github.com/Ilm-Alan/frontend-design)의 Swiss 앵커와 [Nutlope/hallmark](https://github.com/Nutlope/hallmark)의 Floor 규칙을 손으로 적용한 것이다(hallmark의 `sloplint`는 외부 스크립트라 실행하지 않았다). 적용 시 아래를 추가로 지킨다.
+
+- **Swiss 앵커**: 흰 면, 한 가지 산세리프(Pretendard), 1px 헤어라인, 왼쪽 정렬, 한 가지 강조 계열. 그림자 없음(떠 있는 상세 패널은 1px 진한 테두리로 구분). 숫자는 `tabular-nums`. 앵커의 강조색 후보(Swiss Red, International Orange, Klein Blue `#002FA7`)와 달리 **사용자 요청의 파스텔 하늘색을 우선**한다. 앵커 토큰에서 벗어난 점이므로 이 결정을 문서에 남긴다.
+- **내용 규율**: 글리프를 아이콘 대신 쓰지 않는다(`⌕ 장소 추가하기`의 `⌕`, 인덱스 화살표 `↗` 글자 → 실제 SVG 아이콘 또는 글자 없음). 목록 보조 줄의 `업종 · 주소`처럼 가운뎃점으로 이은 문자열은 두 줄로 나눈다(`places.js`의 `join(' · ')` 변경 필요, 시안은 `trial.js`가 임시 처리). 영문 대문자 라벨·eyebrow 문구 금지.
+- **Floor**: 모든 색·글꼴은 `:root` 토큰으로만(리터럴 색 금지), `transition: all` 금지(transform·opacity만), `html,body{overflow-x:clip}`, 모든 상호작용 요소에 즉시 나타나는 `:focus-visible`, `prefers-reduced-motion` 대체, 카드 안의 카드 금지, 한 중첩 단계당 반경 하나(`--r1:8px`, `--r2:12px`), 한 화면 약 80단어 이하.
+- 시안 E에서 확인한 것: 1280px의 인덱스와 세부 지도. 이미 있던 `site-title` 클릭 복귀도 유지된다. 미확인: 모바일, 마이페이지, 대화상자, 대비 측정, 키보드 흐름.
