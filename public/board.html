@@ -6,11 +6,11 @@
   <meta name="description" content="지역별로 좋아하는 장소를 추천하고 다른 사람의 추천을 읽는 게시판">
   <meta name="theme-color" content="#ffffff">
   <title>장소 추천 게시판 — 취향지도</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=73">
+  <link rel="stylesheet" href="assets/css/styles.css?v=74">
   <script src="assets/js/auth.js?v=12" defer></script>
   <script src="assets/js/catalog.js?v=2" defer></script>
   <script src="assets/js/region-tabs.js?v=1" defer></script>
-  <script src="assets/js/board.js?v=5" defer></script>
+  <script src="assets/js/board.js?v=6" defer></script>
 </head>
 <body class="board-route">
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -66,12 +66,20 @@
       </nav>
       <section aria-labelledby="board-list-title">
         <h2 id="board-list-title" class="board-list-title" tabindex="-1"><span id="board-list-region">전체 지역 추천 글</span></h2>
+        <form id="board-search" class="board-search" role="search">
+          <label for="board-search-q" class="visually-hidden">제목 검색</label>
+          <input id="board-search-q" type="search" maxlength="40" placeholder="제목 검색" autocomplete="off">
+          <button type="submit" class="board-secondary">검색</button>
+          <button id="board-search-clear" type="button" class="board-secondary">초기화</button>
+          <label for="board-sort" class="visually-hidden">정렬</label>
+          <select id="board-sort"><option value="latest">최신순</option><option value="likes">추천순</option><option value="views">조회순</option></select>
+        </form>
         <p id="board-status" role="status" class="board-status">불러오는 중...</p>
         <table id="board-table" class="board-table" hidden>
           <thead><tr><th scope="col" class="board-col-no">번호</th><th scope="col" class="board-col-title">제목</th><th scope="col" class="board-col-author">작성자</th><th scope="col" class="board-col-num">조회</th><th scope="col" class="board-col-num">추천</th></tr></thead>
           <tbody id="board-posts" aria-busy="true"></tbody>
         </table>
-        <button id="board-more" type="button" class="board-secondary" hidden>글 더 보기</button>
+        <nav id="board-pager" class="board-pager" aria-label="페이지" hidden></nav>
       </section>
     </div>
 

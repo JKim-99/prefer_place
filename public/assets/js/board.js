@@ -5,7 +5,8 @@
   const $ = id => document.getElementById(id);
   const MAX_BODY = 500;
   const REGION_KEY = 'prefer-place-board-filter', ALL = '';
-  const status = $('board-status'), list = $('board-posts'), moreButton = $('board-more');
+  const status = $('board-status'), list = $('board-posts'), pager = $('board-pager');
+  const searchForm = $('board-search'), searchInput = $('board-search-q'), sortSelect = $('board-sort');
   const listView = $('board-list-view'), detailView = $('board-detail');
   const form = $('board-form'), titleInput = $('board-title'), bodyInput = $('board-body'), formStatus = $('board-form-status');
   const composeSido = $('board-compose-sido'), composeDistrict = $('board-compose-district');
@@ -20,8 +21,8 @@
   const shortSido = name => SIDO_SHORT[name] || name.replace(/(특별자치시|특별자치도|통합특별시|특별시|광역시|도)$/, '');
   const shortDistrict = name => (name.length > 2 ? name.replace(/[시군구]$/, '') : name);
   const regionLabel = (sido, district) => `${shortSido(sido)}-${shortDistrict(district)}`;
-  let regions = {}, filter = { sido: ALL, district: ALL }, posts = [], nextCursor = null, hasMore = false;
-  let generation = 0, loadingMore = false, attached = null, sending = false, loadedFor = null;
+  let regions = {}, filter = { sido: ALL, district: ALL }, posts = [], query = '', sort = 'latest', page = 1, pages = 1, total = 0;
+  let generation = 0, attached = null, sending = false, loadedFor = null;
   let regionsReady = false, authReady = window.placeAuthReady !== false, started = false, openPostId = null, detailVersion = 0;
   let reportTarget = null, reporting = false, searchVersion = 0;
 
@@ -46,6 +47,9 @@
     const params = new URLSearchParams();
     if (filter.sido) params.set('sido', filter.sido);
     if (filter.district) params.set('district', filter.district);
+    if (query) params.set('q', query);
+    if (sort !== 'latest') params.set('sort', sort);
+    if (page > 1) params.set('page', String(page));
     if (openPostId) params.set('post', openPostId);
     const query = params.toString();
     try { history.replaceState(null, '', query ? `?${query}` : location.pathname); } catch { /* 주소 갱신은 선택 사항입니다. */ }
@@ -59,12 +63,18 @@
     for (const candidate of [fromUrl, safeGet(REGION_KEY)]) if (validFilter(candidate)) return { sido: candidate.sido, district: candidate.district };
     return { sido: ALL, district: ALL };
   }
+  function readListState() {
+    const params = new URLSearchParams(location.search);
+    query = (params.get('q') || '').slice(0, 40); searchInput.value = query;
+    sort = ['latest', 'likes', 'views'].includes(params.get('sort')) ? params.get('sort') : 'latest'; sortSelect.value = sort;
+    page = /^[1-9]\d{0,5}$/.test(params.get('page') || '') ? Number(params.get('page')) : 1;
+  }
   function filterTitle() {
     if (!filter.sido) return '전체 지역 추천 글';
     return filter.district ? `${filter.sido} ${filter.district} 추천 글` : `${filter.sido} 추천 글`;
   }
-  function showFilter(next, { reload = true } = {}) {
-    filter = next;
+  function showFilter(next, { reload = true, keepPage = false } = {}) {
+    filter = next; if (!keepPage) page = 1;
     window.paintTabRow(sidoTabs, [{ value: ALL, label: '전체' }, ...sidoNames().map(value => ({ value, label: value }))], filter.sido, sido => showFilter({ sido, district: ALL }));
     districtTabs.hidden = !filter.sido;
     if (filter.sido) window.paintTabRow(districtTabs, [{ value: ALL, label: '전체' }, ...regions[filter.sido].map(value => ({ value, label: value }))], filter.district, district => showFilter({ sido: filter.sido, district }));
@@ -99,36 +109,54 @@
   function renderPosts() {
     list.replaceChildren(...posts.map(renderRow));
     $('board-table').hidden = !posts.length;
-    moreButton.hidden = !hasMore; moreButton.disabled = loadingMore;
+    renderPager();
   }
-  async function loadPosts({ append = false } = {}) {
-    if (append && (!hasMore || !nextCursor || loadingMore)) return;
+  // 페이지 번호: 처음·마지막과 현재 페이지 주변 5개만 보여 줍니다.
+  function renderPager() {
+    pager.hidden = pages <= 1;
+    if (pages <= 1) { pager.replaceChildren(); return; }
+    const numbers = new Set([1, pages]);
+    for (let n = page - 2; n <= page + 2; n++) if (n >= 1 && n <= pages) numbers.add(n);
+    const items = [], sorted = [...numbers].sort((a, b) => a - b);
+    const button = (label, target, { current = false, name } = {}) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.page = String(target);
+      if (name) b.setAttribute('aria-label', name);
+      if (current) { b.setAttribute('aria-current', 'page'); b.disabled = true; } else b.addEventListener('click', () => goPage(target));
+      return b;
+    };
+    const prev = button('이전', page - 1, { name: '이전 페이지' }); prev.disabled = page <= 1; items.push(prev);
+    sorted.forEach((n, index) => {
+      if (index && n - sorted[index - 1] > 1) { const gap = document.createElement('span'); gap.textContent = '…'; gap.setAttribute('aria-hidden', 'true'); items.push(gap); }
+      items.push(button(String(n), n, { current: n === page, name: `${n}페이지` }));
+    });
+    const next = button('다음', page + 1, { name: '다음 페이지' }); next.disabled = page >= pages; items.push(next);
+    pager.replaceChildren(...items);
+  }
+  function goPage(target) { page = target; writeUrl(); loadPosts().then(() => $('board-list-title').scrollIntoView?.({ block: 'start' })); }
+  async function loadPosts() {
     const version = ++generation;
-    if (append) { loadingMore = true; moreButton.disabled = true; }
-    else { posts = []; hasMore = false; nextCursor = null; loadingMore = false; list.replaceChildren(); $('board-table').hidden = true; moreButton.hidden = true; status.textContent = '불러오는 중...'; }
+    list.replaceChildren(); $('board-table').hidden = true; pager.hidden = true; status.textContent = '불러오는 중...';
     list.setAttribute('aria-busy', 'true');
     try {
       const params = new URLSearchParams();
       if (filter.sido) params.set('sido', filter.sido);
       if (filter.district) params.set('district', filter.district);
-      if (append) params.set('cursor', nextCursor);
+      if (query) params.set('q', query);
+      params.set('sort', sort); params.set('page', String(page));
       const data = await api(`/api/board/posts?${params}`);
       if (version !== generation) return;
-      const seen = new Set(posts.map(item => item.id));
-      posts = append ? posts.concat((data.posts || []).filter(item => !seen.has(item.id))) : (data.posts || []);
-      hasMore = !!data.hasMore; nextCursor = typeof data.nextCursor === 'string' ? data.nextCursor : null;
-      loadedFor = userKey();
-      status.textContent = posts.length ? `${posts.length}개의 추천 글${hasMore ? ' · 더 보기로 이어서 볼 수 있어요.' : ''}` : (filter.sido ? '이 지역에는 아직 추천 글이 없어요. 첫 글을 남겨 보세요.' : '아직 추천 글이 없어요. 첫 글을 남겨 보세요.');
+      posts = data.posts || []; total = Number(data.total) || 0; pages = Number(data.pages) || 1; page = Number(data.page) || 1;
+      loadedFor = userKey(); writeUrl();
+      status.textContent = total ? `${query ? `"${query}" 검색 결과 ` : '총 '}${total}개 · ${page} / ${pages} 페이지` : (query ? `"${query}"에 맞는 글이 없어요.` : (filter.sido ? '이 지역에는 아직 추천 글이 없어요. 첫 글을 남겨 보세요.' : '아직 추천 글이 없어요. 첫 글을 남겨 보세요.'));
       renderPosts();
     } catch (error) {
       if (version !== generation) return;
-      status.textContent = append ? `글을 더 불러오지 못했어요. ${error.message}` : error.message;
-      if (!append) { posts = []; renderPosts(); }
-    } finally {
-      if (version === generation) { loadingMore = false; list.setAttribute('aria-busy', 'false'); moreButton.disabled = false; moreButton.hidden = !hasMore; }
-    }
+      status.textContent = error.message; posts = []; renderPosts();
+    } finally { if (version === generation) list.setAttribute('aria-busy', 'false'); }
   }
-  moreButton.addEventListener('click', () => loadPosts({ append: true }));
+  searchForm.addEventListener('submit', event => { event.preventDefault(); query = searchInput.value.trim().replace(/\s+/g, ' ').slice(0, 40); page = 1; writeUrl(); loadPosts(); });
+  sortSelect.addEventListener('change', () => { sort = sortSelect.value; page = 1; writeUrl(); loadPosts(); });
+  $('board-search-clear').addEventListener('click', () => { searchInput.value = ''; query = ''; page = 1; writeUrl(); loadPosts(); searchInput.focus(); });
 
   // ---- 글 보기 ----
   function showList({ reload = false, focusRow = null } = {}) {
@@ -170,10 +198,11 @@
     if (item.author?.id) { name = document.createElement('a'); name.href = `/profile.html?id=${encodeURIComponent(item.author.id)}`; } else name = document.createElement('span');
     name.className = 'board-author'; name.textContent = item.author?.nickname || '알 수 없음';
     const time = document.createElement('time'); time.dateTime = new Date(item.createdAt * 1000).toISOString(); time.textContent = formatTime(item.createdAt);
+    const edited = document.createElement('span'); edited.className = 'board-edited'; edited.textContent = '(수정됨)'; edited.hidden = !item.updatedAt;
     const counts = document.createElement('span'); counts.className = 'board-detail-counts';
     const paintCounts = () => { counts.textContent = `조회 ${item.viewCount || 0} · 추천 ${item.likeCount || 0}`; };
     paintCounts();
-    meta.append(name, time, counts);
+    meta.append(name, time, edited, counts);
     head.append(heading, meta); article.append(head);
     if (item.place) {
       const place = document.createElement('p'); place.className = 'board-post-place';
@@ -189,6 +218,8 @@
     paintLike(); like.addEventListener('click', () => toggleLike(item, like, paintLike));
     actions.append(like);
     if (item.mine) {
+      const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = '수정'; edit.setAttribute('aria-label', '내 글 수정');
+      edit.addEventListener('click', () => startEdit(item, article, heading, title, body, edited, actions)); actions.append(edit);
       const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '삭제'; remove.setAttribute('aria-label', '내 글 삭제');
       remove.addEventListener('click', () => removePost(item, remove)); actions.append(remove);
     } else {
@@ -291,6 +322,37 @@
     });
     panel.append(ctx.status, ul, more, form, signin);
     load(false);
+  }
+
+  // 글 수정: 제목·본문 입력란으로 바꾸고 저장하면 상세와 목록의 제목을 함께 갱신합니다. 입력 내용은 textContent/value로만 다룹니다.
+  function startEdit(item, article, heading, titleSpan, bodyEl, edited, actions) {
+    const form = document.createElement('form'); form.className = 'board-edit-form';
+    const titleLabel = document.createElement('label'); titleLabel.textContent = '제목';
+    const titleField = document.createElement('input'); titleField.type = 'text'; titleField.maxLength = 60; titleField.value = item.title; titleLabel.append(titleField);
+    const bodyLabel = document.createElement('label'); bodyLabel.textContent = '본문';
+    const bodyField = document.createElement('textarea'); bodyField.rows = 6; bodyField.maxLength = MAX_BODY; bodyField.value = item.body; bodyLabel.append(bodyField);
+    const message = document.createElement('p'); message.className = 'board-form-status'; message.setAttribute('role', 'status');
+    const row = document.createElement('div'); row.className = 'board-form-row';
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'board-secondary'; cancel.textContent = '취소';
+    const save = document.createElement('button'); save.type = 'submit'; save.className = 'board-primary'; save.textContent = '저장';
+    row.append(cancel, save); form.append(titleLabel, bodyLabel, row, message);
+    bodyEl.hidden = true; actions.hidden = true; bodyEl.after(form); titleField.focus();
+    const close = () => { form.remove(); bodyEl.hidden = false; actions.hidden = false; };
+    cancel.addEventListener('click', () => { close(); actions.querySelector('button:nth-child(2)')?.focus(); });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const nextTitle = titleField.value.trim(), nextBody = bodyField.value.trim();
+      if (!nextTitle) { message.textContent = '제목을 입력해 주세요.'; titleField.focus(); return; }
+      if (!nextBody) { message.textContent = '본문을 입력해 주세요.'; bodyField.focus(); return; }
+      save.disabled = true; message.textContent = '저장하는 중...';
+      try {
+        await api('/api/board/posts', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: item.id, title: nextTitle, body: nextBody }) });
+        item.title = nextTitle; item.body = nextBody; item.updatedAt = Math.floor(Date.now() / 1000);
+        titleSpan.textContent = nextTitle; bodyEl.textContent = nextBody; edited.hidden = false;
+        const listed = posts.find(entry => entry.id === item.id); if (listed) listed.title = nextTitle;
+        close(); status.textContent = '글을 수정했어요.'; heading.focus();
+      } catch (error) { save.disabled = false; message.textContent = error.message; }
+    });
   }
 
   async function removePost(item, button) {
@@ -444,7 +506,8 @@
       status.textContent = '지역 목록을 불러오지 못했어요. 새로고침해 주세요.'; list.setAttribute('aria-busy', 'false'); return;
     }
     regionsReady = true;
-    showFilter(initialFilter(), { reload: false });
+    readListState();
+    showFilter(initialFilter(), { reload: false, keepPage: true });
     paintComposeRegion(filter.sido, filter.district);
     maybeStart();
   }

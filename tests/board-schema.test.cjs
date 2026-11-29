@@ -104,3 +104,16 @@ except sqlite3.IntegrityError: pass
 assert c.execute("SELECT COUNT(*) FROM sqlite_master WHERE name = 'board_photos'").fetchone()[0] == 0, 'no photo table'
 `], { cwd: resolve(__dirname, '..'), stdio: 'pipe', env: pyEnv() });
 });
+
+test('0018 adds a nullable edit time without touching existing posts', () => {
+  execFileSync(PY, ['-c', String.raw`
+import glob, sqlite3
+c = sqlite3.connect(':memory:')
+files = sorted(glob.glob('migrations/*.sql'))
+for f in [f for f in files if f < 'migrations/0018']: c.executescript(open(f).read())
+c.execute("INSERT INTO users (id, email, nickname, password_hash, created_at, places_public) VALUES ('u1', 'u1@example.test', 'nick', 'x', 'now', 1)")
+c.execute("INSERT INTO board_posts (id, user_id, region_sido, region_district, body, created_at) VALUES ('a', 'u1', '충청남도', '천안시', '본문', 5)")
+for f in [f for f in files if f >= 'migrations/0018']: c.executescript(open(f).read())
+assert c.execute("SELECT updated_at, body FROM board_posts").fetchone() == (None, '본문')
+`], { cwd: resolve(__dirname, '..'), stdio: 'pipe', env: pyEnv() });
+});

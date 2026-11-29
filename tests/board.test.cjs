@@ -75,13 +75,12 @@ test('board schema helpers accept only known regions, uuids and clean text', asy
 test('post list is public, paginated and never exposes private account or record fields', async () => {
   const { onRequestGet } = await import(postsUrl);
   const rows = Array.from({ length: 21 }, (_, i) => ({ id: `${String(i).padStart(8, '0')}-1111-4111-8111-111111111111`, user_id: i === 0 ? 'owner' : 'someone', body: `추천 ${i}`, region_sido: SIDO, region_district: DISTRICT, post_no: 21 - i, view_count: 0, created_at: 1000 - i, place_id: i === 0 ? 'biz:MA1' : null, nickname: `닉${i}`, places_public: i === 1 ? 1 : 0, place_name: i === 0 ? '좋은 카페' : null, place_address: '주소', place_category: 'cafe', place_category_name: '카페', place_category_major: '음식', place_category_middle: '커피', place_category_version: 1, like_count: 2, comment_count: 3, liked: i === 0 ? 1 : 0 }));
-  const db = makeDb((sql, args, kind) => kind === 'all' ? rows : undefined);
+  const db = makeDb((sql, args, kind) => (sql.startsWith('SELECT COUNT(*) AS n FROM board_posts') ? { n: 45 } : kind === 'all' ? rows.slice(0, 20) : undefined));
   const listPath = `/api/board/posts?sido=${encodeURIComponent(SIDO)}&district=${encodeURIComponent(DISTRICT)}`;
   assert.equal(await status(onRequestGet({ request: req('GET', '/api/board/posts?sido=x&district=y', undefined, { signed: false }), env: { DB: db } })), 400);
-  assert.equal(await status(onRequestGet({ request: req('GET', `${listPath}&cursor=bad`, undefined, { signed: false }), env: { DB: db } })), 400);
   const anonymous = await (await onRequestGet({ request: req('GET', listPath, undefined, { signed: false }), env: { DB: db } })).json();
-  assert.equal(anonymous.posts.length, 20); assert.equal(anonymous.hasMore, true);
-  assert.equal(anonymous.nextCursor, `${rows[19].created_at}:${rows[19].id}`);
+  assert.equal(anonymous.posts.length, 20);
+  assert.deepEqual([anonymous.total, anonymous.page, anonymous.pages, anonymous.pageSize], [45, 1, 3, 20]);
   assert.deepEqual(anonymous.posts[0].author, { id: null, nickname: '닉0' }, 'author id stays hidden unless the account is public');
   assert.deepEqual(anonymous.posts[1].author, { id: 'someone', nickname: '닉1' });
   assert.equal(anonymous.posts[0].placeName, '좋은 카페'); assert.equal(anonymous.posts[1].placeName, null);
@@ -93,10 +92,11 @@ test('post list is public, paginated and never exposes private account or record
   for (const secret of ['email', 'password', 'username', 'gender', 'note', 'tags', 'visit_date']) assert.ok(!serialized.includes(`"${secret}"`), `${secret} must not be returned`);
   const query = db.calls.find(c => c.sql.includes('FROM board_posts b')).sql;
   assert.ok(!/\bnote\b|\btags\b|visit_date|u\.email|u\.username/.test(query), 'list query selects no private columns');
-  await onRequestGet({ request: req('GET', `${listPath}&cursor=500:${POST_ID}`, undefined, { signed: false }), env: { DB: db } });
-  const cursorCall = db.calls.findLast(c => c.sql.includes('FROM board_posts b'));
-  assert.match(cursorCall.sql, /b\.created_at < \? OR \(b\.created_at = \? AND b\.id < \?\)/);
-  assert.deepEqual(cursorCall.args.slice(-3), [500, 500, POST_ID]);
+  await onRequestGet({ request: req('GET', `${listPath}&page=3`, undefined, { signed: false }), env: { DB: db } });
+  assert.match(db.calls.findLast(c => c.sql.includes('FROM board_posts b JOIN')).sql, /LIMIT 20 OFFSET 40/);
+  const past = makeDb((sql, args, kind) => (sql.startsWith('SELECT COUNT(*)') ? { n: 45 } : []));
+  const clamped = await (await onRequestGet({ request: req('GET', `${listPath}&page=99`, undefined, { signed: false }), env: { DB: past } })).json();
+  assert.equal(clamped.page, 3, 'a page past the end shows the last page');
 });
 
 test('creating a post requires a session, a known region, clean text and respects the write limit', async () => {
@@ -251,4 +251,39 @@ test('reading one post counts a view and returns its body', async () => {
   const missing = makeDb((sql, args, kind) => (kind === 'run' ? { meta: { changes: 0 } } : undefined));
   assert.equal(await status(onRequestGet({ request: req('GET', `/api/board/posts?id=${POST_ID}`), env: { DB: missing } })), 404);
   assert.equal(await status(onRequestGet({ request: req('GET', '/api/board/posts?id=bad'), env: { DB: missing } })), 400);
+});
+
+test('the list can be searched by title and sorted, and bad input is rejected', async () => {
+  const { onRequestGet } = await import(postsUrl);
+  const db = makeDb((sql) => (sql.startsWith('SELECT COUNT(*)') ? { n: 0 } : []));
+  const get = query => onRequestGet({ request: req('GET', `/api/board/posts${query}`, undefined, { signed: false }), env: { DB: db } });
+  assert.equal(await status(get('?q=%EC%B9%B4%ED%8E%98&sort=likes')), 200);
+  const searched = db.calls.findLast(c => c.sql.includes('FROM board_posts b JOIN'));
+  assert.match(searched.sql, /LIKE \? ESCAPE/); assert.match(searched.sql, /ORDER BY like_count DESC/);
+  assert.deepEqual(searched.args, ['%카페%']);
+  await get('?q=50%25_off');
+  assert.deepEqual(db.calls.findLast(c => c.sql.includes('FROM board_posts b JOIN')).args, ['%50\\%\\_off%'], 'LIKE wildcards in the search text are escaped');
+  await get('?sort=views'); assert.match(db.calls.findLast(c => c.sql.includes('FROM board_posts b JOIN')).sql, /ORDER BY b\.view_count DESC/);
+  assert.equal(await status(get('?sort=title%3B--')), 400, 'sort accepts only known names');
+  assert.equal(await status(get('?sort=toString')), 400);
+  assert.equal(await status(get(`?q=${'x'.repeat(41)}`)), 400);
+  assert.equal(await status(get('?page=0')), 400); assert.equal(await status(get('?page=abc')), 400);
+});
+
+test('editing a post is limited to its author and changes only title and body', async () => {
+  const { onRequestPatch } = await import(postsUrl);
+  const patch = (data, options, db = makeDb()) => onRequestPatch({ request: req('PATCH', '/api/board/posts', data, options), env: { DB: db } });
+  const good = { id: POST_ID, title: ' 새 제목 ', body: ' 새 본문 ' };
+  assert.equal(await status(patch(good, { signed: false })), 401);
+  assert.equal(await status(patch(good, { origin: 'https://evil.test' })), 400);
+  assert.equal(await status(patch({ ...good, id: 'bad' })), 400);
+  assert.equal(await status(patch({ ...good, title: '  ' })), 400);
+  assert.equal(await status(patch({ ...good, body: '' })), 400);
+  assert.equal(await status(patch({ ...good, body: 'x'.repeat(501) })), 400);
+  assert.equal(await status(patch(good, undefined, makeDb((sql, args, kind) => (kind === 'run' ? { meta: { changes: 0 } } : undefined)))), 404, 'someone else\'s post is not found');
+  const db = makeDb();
+  assert.equal(await status(patch({ ...good, userId: 'attacker', sido: '서울특별시' }, undefined, db)), 200);
+  const call = db.calls.find(c => c.sql.startsWith('UPDATE board_posts SET title'));
+  assert.match(call.sql, /WHERE id = \? AND user_id = \?/); assert.doesNotMatch(call.sql, /region|place_id|view_count|post_no|created_at =/);
+  assert.deepEqual([call.args[0], call.args[1], call.args[3], call.args[4]], ['새 제목', '새 본문', POST_ID, 'owner']);
 });
