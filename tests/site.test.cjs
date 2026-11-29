@@ -46,8 +46,9 @@ test('map detail styling follows the homepage palette without removing map contr
 test('mypage is a dedicated route and the account control navigates to it', () => {
   const mypage = readFileSync(resolve(root, 'public/mypage.html'), 'utf8');
   assert.match(html, /id="auth-user"[^>]*href="\/mypage\.html"/);
-  assert.match(html, /id="profile-page" hidden/);
-  assert.match(html, /id="profile-page" hidden/);
+  assert.doesNotMatch(html, /id="profile-page"/, 'home page no longer carries a hidden copy of the mypage');
+  assert.doesNotMatch(html, /id="mypage-dialog"/);
+  assert.doesNotMatch(html, /assets\/js\/mypage\.js/);
   assert.doesNotMatch(html, /<dialog id="mypage-dialog"/);
   assert.match(mypage, /id="profile-page"/);
   assert.match(mypage, /id="mypage-dialog" class="mypage-dialog"/);
