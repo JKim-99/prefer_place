@@ -163,3 +163,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 /* 모바일: 지도 위 조작 영역(지역 변경·지도 탭·방문 상태)을 줄여 지도를 더 일찍 보이게 합니다. */
 @media(max-width:760px){.map-card .map-head{padding:10px 12px 4px;gap:6px}#change-location{min-height:36px;padding:6px 12px;font-size:12px}.map-head .place-views .place-view{padding:8px 6px;min-height:36px}.map-card .map-intent-filters{padding:0 12px 6px}.map-card .map-intent-filters button{padding:8px 6px}}
+
+/* 마이페이지: 내 장소 공개 설정 스위치와 안내 */
+.visibility-card{margin:14px 0;padding:14px 16px;border:1px solid #d5dfd1;border-radius:12px;background:#f7f9f3;color:#3f5a48}
+#mypage-dialog .visibility-switch{display:flex;align-items:center;gap:14px;margin:0;cursor:pointer}
+#mypage-dialog .visibility-switch input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:46px;min-width:46px;height:26px;min-height:26px;margin:0;padding:0;border:0;border-radius:999px;background:#b8c6b6;cursor:pointer;transition:background-color .15s}
+#mypage-dialog .visibility-switch input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .15s}
+#mypage-dialog .visibility-switch input[type=checkbox]:checked{background:#2f6b4f}
+#mypage-dialog .visibility-switch input[type=checkbox]:checked::after{transform:translateX(20px)}
+#mypage-dialog .visibility-switch input[type=checkbox]:focus-visible{outline:2px solid #285ac1;outline-offset:2px}
+#mypage-dialog .visibility-switch input[type=checkbox]:disabled{opacity:.6;cursor:progress}
+.visibility-text{display:flex;flex-direction:column;gap:2px}.visibility-text strong{font-size:15px;color:#25362d}.visibility-state{font-size:13px;color:#667c6a}
+.visibility-state::after{content:'현재 비공개'}.visibility-switch input:checked ~ .visibility-text .visibility-state::after{content:'현재 공개 중'}
+.visibility-list{display:grid;gap:6px;margin:12px 0 0;padding:0;list-style:none;font-size:13px;line-height:1.5}.visibility-list li{display:grid;grid-template-columns:76px 1fr;gap:8px}.visibility-list b{color:#25362d}
+.visibility-card #visibility-status{margin:8px 0 0}.visibility-card #visibility-status:empty{display:none}
+@media(prefers-reduced-motion:reduce){#mypage-dialog .visibility-switch input[type=checkbox],#mypage-dialog .visibility-switch input[type=checkbox]::after{transition:none}}
+@media(max-width:600px){.visibility-list li{grid-template-columns:1fr;gap:0}}
