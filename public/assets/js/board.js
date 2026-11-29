@@ -51,8 +51,8 @@
     if (sort !== 'latest') params.set('sort', sort);
     if (page > 1) params.set('page', String(page));
     if (openPostId) params.set('post', openPostId);
-    const query = params.toString();
-    try { history.replaceState(null, '', query ? `?${query}` : location.pathname); } catch { /* 주소 갱신은 선택 사항입니다. */ }
+    const search = params.toString();
+    try { history.replaceState(null, '', search ? `?${search}` : location.pathname); } catch { /* 주소 갱신은 선택 사항입니다. */ }
   }
 
   // ---- 지역 필터: 전체 / 시·도 전체 / 시·군·구 ----
@@ -101,9 +101,10 @@
     if (item.commentCount) { const comments = document.createElement('span'); comments.className = 'board-row-comments'; comments.textContent = `[${item.commentCount}]`; comments.setAttribute('aria-label', `댓글 ${item.commentCount}개`); title.append(comments); }
     const date = document.createElement('time'); date.className = 'board-row-date'; date.dateTime = new Date(item.createdAt * 1000).toISOString(); date.textContent = formatDate(item.createdAt);
     title.append(date);
-    tr.append(cell('board-col-no', item.no == null ? '-' : String(item.no)), title, cell('board-col-author', item.author?.nickname || '알 수 없음'),
-      cell('board-col-num board-col-views', String(item.viewCount || 0)), cell('board-col-num board-col-likes', String(item.likeCount || 0)));
-    tr.querySelector('.board-col-views').dataset.label = '조회'; tr.querySelector('.board-col-likes').dataset.label = '추천';
+    // 모바일 카드에서는 숫자 앞에 레이블(조회·추천)이 CSS로 붙습니다.
+    const views = cell('board-col-num board-col-views', String(item.viewCount || 0)), likes = cell('board-col-num board-col-likes', String(item.likeCount || 0));
+    views.dataset.label = '조회'; likes.dataset.label = '추천';
+    tr.append(cell('board-col-no', item.no == null ? '-' : String(item.no)), title, cell('board-col-author', item.author?.nickname || '알 수 없음'), views, likes);
     return tr;
   }
   function renderPosts() {
@@ -435,12 +436,12 @@
   placeDialog.addEventListener('close', () => { searchVersion++; $('board-attach-open').focus(); });
   $('board-place-form').addEventListener('submit', async event => {
     event.preventDefault();
-    const query = $('board-place-query').value.trim(), version = ++searchVersion, region = composeRegion();
+    const placeQuery = $('board-place-query').value.trim(), version = ++searchVersion, region = composeRegion();
     if (!region) return;
-    if (query.length < 2) { placeStatus.textContent = '두 글자 이상 입력해 주세요.'; return; }
+    if (placeQuery.length < 2) { placeStatus.textContent = '두 글자 이상 입력해 주세요.'; return; }
     placeStatus.textContent = '검색 중...'; placeResults.replaceChildren();
     try {
-      const result = await window.searchPublicCatalog(region.sido, region.district, query);
+      const result = await window.searchPublicCatalog(region.sido, region.district, placeQuery);
       if (version !== searchVersion) return;
       placeStatus.textContent = result.total ? `${result.total}개 중 ${result.places.length}개를 보여 드려요.` : '검색 결과가 없어요.';
       placeResults.replaceChildren(...result.places.map(place => {

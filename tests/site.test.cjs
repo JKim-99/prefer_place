@@ -128,3 +128,45 @@ test('marker size comes from the region base view so a region change or zoom can
   assert.match(app, /setAttribute\('data-base-view'/);
   assert.match(places, /getAttribute\?\.\('data-base-view'\)/);
 });
+
+test('board page script initializes without a temporal-dead-zone error and keeps list state out of local shadows', () => {
+  const script = readFileSync(resolve(root, 'public/assets/js/board.js'), 'utf8');
+  // 상태 변수(query/sort/page)를 함수 안에서 다시 선언하면 같은 함수의 앞쪽 사용이 초기화 전 참조 오류가 된다.
+  assert.doesNotMatch(script, /^\s{4,}(?:const|let) (?:query|sort|page|pages|total|filter|posts)\b/m, 'do not shadow board list state inside functions');
+});
+
+test('board page runs end to end in a fake DOM: list, search, sort and pager render without script errors', async () => {
+  const { runInNewContext } = require('node:vm');
+  const script = readFileSync(resolve(root, 'public/assets/js/board.js'), 'utf8');
+  const els = new Map();
+  const make = (id) => {
+    const el = { id, children: [], dataset: {}, style: {}, hidden: false, value: '', textContent: '', className: '', listeners: {},
+      classList: { add() {}, remove() {}, toggle() {} },
+      setAttribute(k, v) { this.attrs = { ...this.attrs, [k]: v }; }, getAttribute(k) { return this.attrs?.[k]; }, removeAttribute() {},
+      addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }, removeEventListener() {},
+      append(...n) { this.children.push(...n); }, replaceChildren(...n) { this.children = n; }, after() {}, remove() {},
+      querySelector() { return null; }, querySelectorAll() { return []; }, closest() { return null; }, focus() {}, scrollIntoView() {}, contains() { return false; },
+      showModal() {}, close() {}, click() {}, set innerHTML(v) { throw new Error('innerHTML is forbidden'); } };
+    return el;
+  };
+  const getEl = id => { if (!els.has(id)) els.set(id, make(id)); return els.get(id); };
+  const fetched = [];
+  const regions = { '서울특별시': ['강남구', '종로구'] };
+  const posts = Array.from({ length: 3 }, (_, i) => ({ id: `${i}`.padStart(8, '0') + '-1111-4111-8111-111111111111', no: 3 - i, title: `제목 ${i}`, sido: '서울특별시', district: '강남구', createdAt: 1000, author: { id: null, nickname: '닉' }, placeName: null, viewCount: i, likeCount: i, commentCount: 0 }));
+  const document = { getElementById: getEl, createElement: () => make(''), createTextNode: t => t, addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], activeElement: null };
+  const history = { replaceState(_a, _b, url) { fetched.push(['url', url]); } };
+  const context = {
+    document, history, location: { search: '?q=%EC%B9%B4%ED%8E%98&sort=likes&page=2', pathname: '/board' }, URLSearchParams, URL, console, Promise, setTimeout, Math, Set, Number, String, Array, Object, JSON, Date, RegExp, Error,
+    encodeURIComponent, localStorage: { getItem: () => null, setItem() {} }, window: { placeAuthReady: true, paintTabRow() {}, scrollTo() {}, matchMedia: () => ({ matches: false }) },
+    fetch: async (url) => { fetched.push(['fetch', String(url)]); const body = String(url).includes('board-regions') ? regions : { posts, total: 45, page: 2, pages: 3, pageSize: 20 }; return { ok: true, status: 200, json: async () => body }; }
+  };
+  context.window.document = document;
+  runInNewContext(script, context);
+  await new Promise(resolve => setTimeout(resolve, 50));
+  const listCall = fetched.find(([kind, url]) => kind === 'fetch' && url.startsWith('/api/board/posts?'));
+  assert.ok(listCall, 'the board requests its list on start');
+  assert.match(listCall[1], /q=%EC%B9%B4%ED%8E%98/); assert.match(listCall[1], /sort=likes/); assert.match(listCall[1], /page=2/);
+  assert.equal(getEl('board-posts').children.length, 3, 'rows are rendered');
+  assert.equal(getEl('board-pager').hidden, false, 'pager is shown when there are several pages');
+  assert.match(getEl('board-status').textContent, /45/);
+});
