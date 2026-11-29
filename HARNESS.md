@@ -399,3 +399,5 @@
 - 시안 적용은 **메인 브랜치의 기능 작업이 끝난 뒤**, 사용자가 디자인 변경을 요청할 때 [DESIGN_IMPLEMENTATION_PLAN.md](DESIGN_IMPLEMENTATION_PLAN.md)대로 진행합니다. 지금은 사이트 코드에 적용하지 않았습니다.
 - 추가 요청: 세부 지도 헤더의 `지금 어디에 있나요?` 회색 박스 제거, `취향지도` 제목 클릭 시 인덱스로 복귀(적용 시 작은 동작 변경).
 - 미결정·미확인: 인덱스 큰 원의 색, 모바일·마이페이지·대화상자 시안, Pretendard 자체 호스팅(CSP `font-src 'self'`).
+
+- 2026-11-29 추가: 시안 적용부터 검토까지의 실행 순서는 [DESIGN_APPLY_RUNBOOK.md](DESIGN_APPLY_RUNBOOK.md)에 있습니다(검사 도구 준비, 단계별 적용, 검토 항목, 완료 기준). hallmark/frontend-design 규칙을 반영한 시안 E(`design-trials/e-skills.css`)와 렌더 검사 기준선은 적용 지시서 7절을 봅니다. 여전히 메인 사이트 코드에는 적용하지 않았습니다.
