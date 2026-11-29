@@ -5,6 +5,8 @@ import { findPublicPlace, savePublicPlace } from '../../../lib/server/place-ensu
 const validId = id => /^(?:\d{1,30}|biz:[A-Za-z0-9]{1,40})$/.test(id || '');
 const columns = `r.place_id, r.alias, r.is_public, r.region_sido, r.region_district, CASE WHEN p.id IS NULL THEN 'other' ELSE p.category END AS category, p.name, p.address, p.category_name, p.category_major, p.category_middle, p.category_version, p.longitude, p.latitude, COALESCE(p.source_version, p.data_version) AS data_version`;
 const join = ' FROM place_records r LEFT JOIN public_places p ON p.id = r.place_id ';
+// 추천 장소 기준: 선택한 방문 의향(전체면 모든 의향)으로 저장한 사람 수가 이 횟수 이상인 장소. 지역 전체 저장자 수와 비교하지 않습니다.
+const POPULAR_MIN_SAVES = 20;
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ error: '데이터베이스가 설정되지 않았습니다.' }, 503);
   const url = new URL(request.url), sido = url.searchParams.get('sido') || '', district = url.searchParams.get('district') || '', mode = url.searchParams.get('mode') || 'mine';
@@ -32,7 +34,7 @@ export async function onRequestGet({ request, env }) {
   const intent = url.searchParams.get('intent') || 'all';
   if (!['all', 'want', 'again', 'avoid'].includes(intent)) return json({ error: '방문 의향을 확인해 주세요.' }, 400);
   if (mode === 'popular') {
-    const result = await env.DB.prepare(`SELECT p.id AS place_id, p.name, p.address, p.category, p.category_name, p.category_major, p.category_middle, p.category_version, p.longitude, p.latitude, COALESCE(p.source_version, p.data_version) AS data_version, COUNT(DISTINCT r.user_id) AS count FROM place_records r JOIN public_places p ON p.id = r.place_id WHERE r.region_sido = ? AND r.region_district = ? GROUP BY r.place_id HAVING COUNT(DISTINCT r.user_id) >= 10 AND (CASE WHEN ? = 'all' THEN COUNT(DISTINCT r.user_id) ELSE COUNT(DISTINCT CASE WHEN r.visit_intent = ? THEN r.user_id END) END) * 100 >= (SELECT COUNT(DISTINCT all_records.user_id) FROM place_records all_records WHERE all_records.region_sido = ? AND all_records.region_district = ?) * 30 ORDER BY count DESC, p.id ASC LIMIT 101`).bind(sido, district, intent, intent, sido, district).all();
+    const result = await env.DB.prepare(`SELECT p.id AS place_id, p.name, p.address, p.category, p.category_name, p.category_major, p.category_middle, p.category_version, p.longitude, p.latitude, COALESCE(p.source_version, p.data_version) AS data_version, COUNT(DISTINCT r.user_id) AS count FROM place_records r JOIN public_places p ON p.id = r.place_id WHERE r.region_sido = ? AND r.region_district = ? GROUP BY r.place_id HAVING (CASE WHEN ? = 'all' THEN COUNT(DISTINCT r.user_id) ELSE COUNT(DISTINCT CASE WHEN r.visit_intent = ? THEN r.user_id END) END) >= ${POPULAR_MIN_SAVES} ORDER BY count DESC, p.id ASC LIMIT 101`).bind(sido, district, intent, intent).all();
     return json({ records: result.results.slice(0, 100).map(withCategory), hasMore: result.results.length > 100 });
   }
   if (mode === 'anonymous' || mode === 'user') {

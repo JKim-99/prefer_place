@@ -158,7 +158,7 @@
     const allowed = selectedCategories();
     const namedRecords = records.filter(record => allowed.has(category(record.category)) && matchesPersonalFilters(record.visit_status, record.tags) && (record.name || (record.alias && record.alias.trim()) || /^\d+$/.test(record.place_id)));
     setMapNotice('empty', !namedRecords.length ? '선택한 조건에 해당하는 기록이 없어요.' : '');
-    status.textContent = !namedRecords.length ? '선택한 조건에 해당하는 기록이 없어요.' : mode === 'popular' ? '지역 저장자 수를 기준으로 집계합니다.' : `${namedRecords.length}개의 장소`;
+    status.textContent = !namedRecords.length ? '선택한 조건에 해당하는 기록이 없어요.' : mode === 'popular' ? '20명 이상이 저장한 장소입니다.' : `${namedRecords.length}개의 장소`;
     if (hasMore) status.textContent += mode === 'mine' ? ' 더 보기로 나머지 장소를 불러올 수 있어요.' : ' 지역 기록 중 처음 100개만 표시합니다.';
     namedRecords.forEach(record => {
       const li = document.createElement('li'), isLegacy = /^\d+$/.test(record.place_id), link = document.createElement(isLegacy ? 'a' : 'button');
