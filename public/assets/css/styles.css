@@ -187,4 +187,55 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 /* 마이페이지 헤더는 메인 페이지의 '취향지도' 제목과 같은 모양을 사용하고, 대표 이미지 버튼 사이에 간격을 둡니다. */
 .site-header a.site-title{color:inherit;text-decoration:none}
 .avatar-editor>div{display:flex;flex-wrap:wrap;gap:8px}
-@media(max-width:760px){.mypage-route .site-header{flex-wrap:nowrap;align-items:center}.mypage-route .site-header .auth-header{margin-left:auto}}
+@media(max-width:760px){.mypage-route .site-header,.board-route .site-header{flex-wrap:nowrap;align-items:center}.mypage-route .site-header .auth-header,.board-route .site-header .auth-header{margin-left:auto}}
+
+/* 장소 추천 게시판(board.html) */
+.auth-header-button[aria-current=page]{background:#e2eddf;border-color:#aac2ab;font-weight:800}
+.board-page{width:min(760px,calc(100% - 40px));margin:0 auto;padding:28px 0 72px;color:var(--ink)}
+.board-head h1{margin:0 0 6px;font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.05em;color:#1d3438}
+.board-head p{margin:0;color:#526b65;font-size:14px;line-height:1.6}
+.board-region{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 18px}
+.board-region label{display:grid;gap:6px;flex:1 1 200px;font-size:13px;font-weight:700;color:#355a43}
+.board-page select,.board-page textarea,.board-report-select{width:100%;border:1px solid #becdc5;border-radius:8px;background:#fff;color:#193a3e;font:inherit;font-weight:400}
+.board-page select{min-height:44px;padding:8px 10px}
+.board-compose{padding:18px;border:1px solid #d5dfd1;border-radius:12px;background:#fffefa}
+.board-compose h2,.board-list-title{margin:0 0 12px;font-size:17px;font-weight:800;letter-spacing:-.03em;color:#1d3438}
+.board-compose label{display:block;margin-bottom:8px;font-size:13px;font-weight:700;color:#355a43}
+.board-page textarea{min-height:104px;padding:12px;line-height:1.6;resize:vertical}
+.board-form-row{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:10px}
+.board-count{margin-right:auto;font-size:12px;color:#617a68}
+.board-attach{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}
+.board-attached{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:#264f36;overflow-wrap:anywhere}
+.board-attached button{border:0;background:transparent;color:#7d4b40;text-decoration:underline;font:inherit;font-size:12px;cursor:pointer}
+.board-primary,.board-secondary{min-height:42px;padding:8px 16px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}
+.board-primary{border:1px solid #244f3d;background:#244f3d;color:#fff}
+.board-primary:disabled{opacity:.6;cursor:progress}
+.board-secondary{border:1px solid #aebfac;background:transparent;color:#315942}
+.board-signin{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}.board-signin[hidden]{display:none}.board-signin p{margin:0;font-size:14px;color:#3f5a48}
+.board-form-status{min-height:1.2em;margin:10px 0 0;font-size:13px;color:#3f5a48}
+.board-compose form[hidden]{display:none}
+.board-list-title{margin:30px 0 4px}
+.board-status{margin:0 0 6px;font-size:13px;color:#4f6957}
+.board-posts{list-style:none;margin:0;padding:0}
+.board-post{padding:18px 0;border-top:1px solid #d5dfd1}
+.board-post-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:8px}
+.board-author{font-size:14px;font-weight:800;color:#1d3438;text-decoration:none}
+a.board-author{text-decoration:underline;text-underline-offset:3px}
+.board-post-head time{font-size:12px;color:#617a68}
+.board-post-body{margin:0;font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.board-post-place{display:grid;gap:2px;margin:12px 0 0;padding:9px 12px;border-left:3px solid #285ac1;background:#f1f5f0;font-size:13px;overflow-wrap:anywhere}
+.board-post-place strong{color:#1d3438}.board-post-place span{color:#526b65}
+.board-post-actions{display:flex;gap:6px;margin-top:10px}
+.board-post-actions button{min-height:36px;padding:6px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:#526b65;font:inherit;font-size:13px;cursor:pointer}
+.board-post-actions button:hover{background:#eef3ec}
+.board-post-actions button:disabled{opacity:.6;cursor:progress}
+.board-page :focus-visible,#board-report-dialog :focus-visible,#board-place-dialog :focus-visible{outline:2px solid #285ac1;outline-offset:2px}
+#board-more{display:block;margin:16px auto 0}#board-more[hidden]{display:none}
+.board-place-status{margin:8px 0 0;font-size:12px;color:#65796a;line-height:1.6}
+.board-place-choice{display:grid;gap:2px;width:100%;padding:2px 0;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer}
+.board-place-choice strong{font-size:14px;color:#1d3438}.board-place-choice span{font-size:12px;color:#65796a}
+.board-place-choice:hover strong{text-decoration:underline}
+#board-report-dialog select{width:100%;min-height:44px;margin-top:8px;padding:8px 10px;border:1px solid #becdc5;border-radius:8px;background:#fff;font:inherit}
+#board-report-dialog label{font-size:13px;font-weight:700;color:#355a43}
+@media(max-width:600px){.board-page{width:calc(100% - 28px);padding-top:20px}.board-compose{padding:14px}.board-form-row .board-primary,.board-signin .board-secondary{flex:1}.board-region label{flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){.board-post-actions button{transition:none}}

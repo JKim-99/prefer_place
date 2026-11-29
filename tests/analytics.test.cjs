@@ -22,5 +22,5 @@ test('analytics tracks production pages without query parameters or referrer pat
   assert.equal(config[2].allow_google_signals,false);
   assert.equal(initialize('preview.pages.dev','/').appended.length,0);
   assert.equal(initialize('prefer-place.pages.dev','/unknown').appended.length,0);
-  for (const page of ['public/index.html','public/mypage.html','public/profile.html']) assert.match(readFileSync(resolve(root,page),'utf8'), /assets\/js\/analytics\.js/);
+  for (const page of ['public/index.html','public/mypage.html','public/profile.html','public/board.html']) assert.match(readFileSync(resolve(root,page),'utf8'), /assets\/js\/analytics\.js/);
 });

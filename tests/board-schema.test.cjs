@@ -76,3 +76,10 @@ test('the server-side board region allowlist matches the 230 regions the site us
   assert.equal(BOARD_REGIONS.size, 230);
   assert.deepEqual([...BOARD_REGIONS].sort(), regions.map(r => `${r.sido}|${r.district}`).sort());
 });
+
+test('the board page region list shipped to the browser matches the 230 regions', () => {
+  const shipped = JSON.parse(readFileSync(resolve(__dirname, '../public/assets/data/board-regions.json'), 'utf8'));
+  const regions = JSON.parse(readFileSync(resolve(__dirname, '../workers/regions.json'), 'utf8'));
+  const pairs = Object.entries(shipped).flatMap(([sido, districts]) => districts.map(district => `${sido}|${district}`));
+  assert.deepEqual(pairs.sort(), regions.map(r => `${r.sido}|${r.district}`).sort());
+});

@@ -70,3 +70,18 @@ test('administrative neighborhood data includes Cheonan Buldang boundaries', () 
   assert.deepEqual(matches.map(f => f.properties.dong).sort(), ['불당1동', '불당2동']);
   assert.ok(matches.every(f => ['Polygon', 'MultiPolygon'].includes(f.geometry.type)));
 });
+
+test('board page is a dedicated route linked from the header and renders posts safely', () => {
+  const board = readFileSync(resolve(root, 'public/board.html'), 'utf8');
+  const script = readFileSync(resolve(root, 'public/assets/js/board.js'), 'utf8');
+  const mypage = readFileSync(resolve(root, 'public/mypage.html'), 'utf8');
+  assert.match(html, /href="\/board\.html"/);
+  assert.match(mypage, /href="\/board\.html"/);
+  assert.match(board, /class="board-route"/);
+  assert.match(board, /class="site-title"[^>]*>취향지도</);
+  assert.match(board, /id="board-form"/);
+  assert.match(board, /id="board-report-dialog"/);
+  assert.match(board, /assets\/js\/board\.js/);
+  assert.doesNotMatch(script, /innerHTML|insertAdjacentHTML|outerHTML/, 'user text must only be written with textContent');
+  assert.match(script, /body\.textContent = item\.body/);
+});
