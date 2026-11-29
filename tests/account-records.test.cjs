@@ -11,7 +11,8 @@ const userUrl = url(read('lib/server/place-auth.js').replace("'./auth.js'", `'${
 const categoryMapUrl = url(read('lib/place-category-map.js'));
 const categoryUrl = url(read('lib/place-categories.js'));
 const lookupUrl = url(read('lib/server/catalog-lookup.js').replace("'../place-categories.js'", `'${categoryUrl}'`));
-const recordsUrl = url(read('functions/api/places/records.js').replace("'../../../lib/server/auth.js'", `'${authUrl}'`).replace("'../../../lib/server/place-auth.js'", `'${userUrl}'`).replace("'../../../lib/place-category-map.js'", `'${categoryMapUrl}'`).replace("'../../../lib/server/catalog-lookup.js'", `'${lookupUrl}'`));
+const ensureUrl = url(read('lib/server/place-ensure.js').replace("'./catalog-lookup.js'", `'${lookupUrl}'`));
+const recordsUrl = url(read('functions/api/places/records.js').replace("'../../../lib/server/auth.js'", `'${authUrl}'`).replace("'../../../lib/server/place-auth.js'", `'${userUrl}'`).replace("'../../../lib/place-category-map.js'", `'${categoryMapUrl}'`).replace("'../../../lib/server/place-ensure.js'", `'${ensureUrl}'`));
 const profileUrl = url(read('functions/api/auth/profile.js').replace("'../../../lib/server/auth.js'", `'${authUrl}'`).replace("'../../../lib/server/place-auth.js'", `'${userUrl}'`));
 function request(path, data, signed = true, origin = 'https://example.test') {
   return new Request(`https://example.test${path}`, { method: 'PATCH', headers: { origin, 'content-type': 'application/json', ...(signed ? { cookie: `place_session=${'a'.repeat(64)}` } : {}) }, body: JSON.stringify(data) });
