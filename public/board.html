@@ -6,10 +6,11 @@
   <meta name="description" content="지역별로 좋아하는 장소를 추천하고 다른 사람의 추천을 읽는 게시판">
   <meta name="theme-color" content="#ffffff">
   <title>장소 추천 게시판 — 취향지도</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=69">
+  <link rel="stylesheet" href="assets/css/styles.css?v=72">
   <script src="assets/js/auth.js?v=12" defer></script>
   <script src="assets/js/catalog.js?v=2" defer></script>
-  <script src="assets/js/board.js?v=2" defer></script>
+  <script src="assets/js/region-tabs.js?v=1" defer></script>
+  <script src="assets/js/board.js?v=4" defer></script>
 </head>
 <body class="board-route">
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -19,22 +20,21 @@
   </header>
   <main id="main" class="board-page">
     <header class="board-head">
-      <h1>장소 추천 게시판</h1>
-      <p>지역을 고르고 좋아하는 장소를 추천해 보세요. 글과 닉네임은 누구에게나 공개됩니다.</p>
+      <div>
+        <h1>장소 추천 게시판</h1>
+        <p>지역을 고르고 좋아하는 장소를 추천해 보세요. 글과 닉네임은 누구에게나 공개됩니다.</p>
+      </div>
+      <button id="board-compose-open" type="button" class="board-primary" aria-expanded="false" aria-controls="board-compose">글쓰기</button>
     </header>
 
-    <div class="board-region" role="group" aria-label="지역 선택">
-      <label>시·도<select id="board-sido"></select></label>
-      <label>시·군·구<select id="board-district"></select></label>
-    </div>
+    <nav class="board-region" aria-label="지역 선택">
+      <div id="board-sido" class="region-tabs region-tabs-main" role="group" aria-label="시·도"></div>
+      <div id="board-district" class="region-tabs region-tabs-sub" role="group" aria-label="시·군·구"></div>
+    </nav>
 
-    <section class="board-compose" aria-labelledby="board-compose-title">
+    <section id="board-compose" class="board-compose" aria-labelledby="board-compose-title" hidden>
       <h2 id="board-compose-title">추천 글 쓰기</h2>
-      <div id="board-signin" class="board-signin" hidden>
-        <p>로그인하면 이 지역의 추천 글을 쓸 수 있어요.</p>
-        <button id="board-signin-button" type="button" class="board-secondary">로그인</button>
-      </div>
-      <form id="board-form" hidden>
+      <form id="board-form">
         <label for="board-body">추천하는 이유와 장소를 적어 주세요</label>
         <textarea id="board-body" maxlength="500" rows="4" placeholder="예) 조용해서 오래 앉아 있기 좋은 카페예요." aria-describedby="board-count board-form-status"></textarea>
         <div class="board-form-row">
@@ -45,6 +45,7 @@
           <p id="board-attached" class="board-attached" hidden><span id="board-attached-name"></span><button id="board-attached-remove" type="button" aria-label="첨부한 장소 제거">제거</button></p>
         </div>
         <div class="board-form-row">
+          <button id="board-compose-close" type="button" class="board-secondary">닫기</button>
           <button id="board-submit" type="submit" class="board-primary">추천 올리기</button>
         </div>
         <p id="board-form-status" role="status" class="board-form-status"></p>

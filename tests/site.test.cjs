@@ -104,6 +104,24 @@ test('the header title acts as a keyboard-accessible link back to the first scre
   assert.match(app, /\$\('back-home'\)\.click\(\)/);
 });
 
+test('board opens on the post list with region tabs and a closed compose form; mypage places can be browsed by region', () => {
+  const board = readFileSync(resolve(root, 'public/board.html'), 'utf8');
+  const boardJs = readFileSync(resolve(root, 'public/assets/js/board.js'), 'utf8');
+  const mypage = readFileSync(resolve(root, 'public/mypage.html'), 'utf8');
+  const mypageJs = readFileSync(resolve(root, 'public/assets/js/mypage.js'), 'utf8');
+  const tabs = readFileSync(resolve(root, 'public/assets/js/region-tabs.js'), 'utf8');
+  assert.match(board, /id="board-compose"[^>]*hidden/, 'compose is closed by default');
+  assert.match(board, /id="board-compose-open"/);
+  assert.doesNotMatch(board, /<select id="board-(sido|district)"/, 'regions are tabs, not select boxes');
+  assert.match(board, /assets\/js\/region-tabs\.js/);
+  assert.match(boardJs, /paintTabRow\(sidoTabs/);
+  assert.match(mypage, /id="mypage-sido"/);
+  assert.match(mypage, /id="mypage-district"/);
+  assert.match(mypage, /assets\/js\/region-tabs\.js/);
+  assert.match(mypageJs, /regionSido === 'all' \|\| record\.region_sido === regionSido/);
+  assert.doesNotMatch(tabs, /innerHTML/);
+});
+
 test('marker size comes from the region base view so a region change or zoom cannot inflate it', () => {
   const places = readFileSync(resolve(root, 'public/assets/js/places.js'), 'utf8');
   const app = readFileSync(resolve(root, 'public/assets/js/app.js'), 'utf8');

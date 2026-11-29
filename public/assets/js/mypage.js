@@ -4,7 +4,7 @@
   const icons = { restaurant: '🍴', cafe: '☕', stay: '🛏', shopping: '🛍', beauty: '💇', medical: '⚕️', culture: '🎭', education: '📚', other: '📍' };
   const labels = { restaurant: '음식점', cafe: '카페·디저트', stay: '숙박', shopping: '쇼핑', beauty: '미용', medical: '의료', culture: '문화', education: '교육', other: '기타' };
   const visitLabels = { want:'가보고 싶은 곳', again:'다시 방문할 곳', avoid:'다시 방문하지 않을 곳' };
-  let avatar = null, records = [], category = 'all', authEpoch = 0, loadGeneration = 0;
+  let avatar = null, records = [], category = 'all', regionSido = 'all', regionDistrict = 'all', authEpoch = 0, loadGeneration = 0;
   let firstTab = window.location?.hash === '#places' ? 'places' : 'profile';
   const drafts = new Map();
   async function api(url, options) {
@@ -47,7 +47,7 @@
         profilePage.hidden = true;
         $('mypage-place-list').replaceChildren();
         $('profile-form').reset(); $('password-form').reset();
-        $('place-record-search').value = ''; $('place-visit-filter').value = 'all'; category = 'all';
+        $('place-record-search').value = ''; $('place-visit-filter').value = 'all'; category = 'all'; regionSido = 'all'; regionDistrict = 'all'; $('mypage-sido')?.replaceChildren(); $('mypage-district')?.replaceChildren();
         dialog.querySelectorAll('[data-category]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.category === 'all')));
         $('profile-status').textContent = ''; $('password-status').textContent = ''; $('mypage-places-status').textContent = '';
         showAvatar();
@@ -83,10 +83,28 @@
   function matchesPlaceFilters(record) {
     const query = ($('place-record-search')?.value || '').trim().toLocaleLowerCase();
     const filter = $('place-visit-filter')?.value ?? 'all';
-    return (category === 'all' || record.category === category) && (filter === 'all' || (record.visit_status || '') === filter) && [record.alias, record.name, record.address, record.region_sido, record.region_district, record.note, record.visit_date, ...(record.tags || [])].some(value => (value || '').toLocaleLowerCase().includes(query));
+    return (category === 'all' || record.category === category) && (regionSido === 'all' || record.region_sido === regionSido) && (regionDistrict === 'all' || record.region_district === regionDistrict) && (filter === 'all' || (record.visit_status || '') === filter) && [record.alias, record.name, record.address, record.region_sido, record.region_district, record.note, record.visit_date, ...(record.tags || [])].some(value => (value || '').toLocaleLowerCase().includes(query));
+  }
+  // 지역별 보기: 시·도 탭(저장한 장소가 있는 지역만, 개수 표시) → 선택하면 아래에 시·군·구 탭이 나옵니다.
+  function paintRegionTabs() {
+    const sidoCounts = new Map(), districtCounts = new Map();
+    records.forEach(record => {
+      if (!record.region_sido) return;
+      sidoCounts.set(record.region_sido, (sidoCounts.get(record.region_sido) || 0) + 1);
+      if (record.region_sido === regionSido) districtCounts.set(record.region_district, (districtCounts.get(record.region_district) || 0) + 1);
+    });
+    if (regionSido !== 'all' && !sidoCounts.has(regionSido)) { regionSido = 'all'; regionDistrict = 'all'; }
+    if (regionDistrict !== 'all' && !districtCounts.has(regionDistrict)) regionDistrict = 'all';
+    const sorted = map => [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ko'));
+    window.paintTabRow($('mypage-sido'), [{ value: 'all', label: '전체', count: records.length }, ...sorted(sidoCounts).map(([value, count]) => ({ value, label: value, count }))], regionSido, value => { regionSido = value; regionDistrict = 'all'; renderPlaces(); });
+    const sub = $('mypage-district'); sub.hidden = regionSido === 'all';
+    if (regionSido === 'all') sub.replaceChildren();
+    else window.paintTabRow(sub, [{ value: 'all', label: '전체', count: sidoCounts.get(regionSido) }, ...sorted(districtCounts).map(([value, count]) => ({ value, label: value, count }))], regionDistrict, value => { regionDistrict = value; renderPlaces(); });
+    $('mypage-region').hidden = !records.length;
   }
   function renderPlaces() {
     const list = $('mypage-place-list'); list.replaceChildren();
+    paintRegionTabs();
     const visible = records.filter(matchesPlaceFilters);
     $('mypage-places-status').textContent = visible.length ? `${visible.length}개의 장소` : (records.length ? '조건에 맞는 장소가 없어요.' : '아직 저장한 장소가 없어요. 지도에서 장소를 추가해 보세요.');
     visible.forEach(record => {
