@@ -71,6 +71,18 @@
       place.append(title, detail); article.append(place);
     }
     const actions = document.createElement('div'); actions.className = 'board-post-actions';
+    const like = document.createElement('button'); like.type = 'button'; like.className = 'board-like';
+    const paintLike = () => { like.textContent = `공감 ${item.likeCount || 0}`; like.setAttribute('aria-pressed', item.liked ? 'true' : 'false'); };
+    paintLike(); like.addEventListener('click', () => toggleLike(item, like, paintLike));
+    const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'board-comment-toggle';
+    const paintToggle = () => { toggle.textContent = `댓글 ${item.commentCount || 0}`; };
+    paintToggle(); toggle.setAttribute('aria-expanded', 'false');
+    const panel = document.createElement('div'); panel.className = 'board-comments'; panel.hidden = true;
+    toggle.addEventListener('click', () => {
+      panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden && !panel.dataset.ready) { panel.dataset.ready = '1'; openComments(item, panel, paintToggle); }
+    });
+    actions.append(like, toggle);
     if (item.mine) {
       const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '삭제'; remove.setAttribute('aria-label', '내 글 삭제');
       remove.addEventListener('click', () => removePost(item, remove)); actions.append(remove);
@@ -78,7 +90,7 @@
       const report = document.createElement('button'); report.type = 'button'; report.textContent = '신고'; report.setAttribute('aria-label', `${item.author?.nickname || ''} 글 신고`.trim());
       report.addEventListener('click', () => openReport('post', item.id, report)); actions.append(report);
     }
-    article.append(actions); li.append(article); return li;
+    article.append(actions, panel); li.append(article); return li;
   }
   function renderPosts() {
     list.replaceChildren(...posts.map(renderPost));
@@ -110,6 +122,93 @@
     }
   }
   moreButton.addEventListener('click', () => loadPosts({ append: true }));
+
+  async function toggleLike(item, button, paint) {
+    if (!signedIn()) { requireLogin(); return; }
+    const epoch = userKey(), next = !item.liked;
+    button.disabled = true;
+    try {
+      const data = await post('/api/board/likes', { postId: item.id, liked: next });
+      if (epoch !== userKey()) return;
+      item.liked = !!data.liked; item.likeCount = Number(data.likeCount) || 0; paint();
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  }
+
+  // 댓글: 펼칠 때 처음 불러오고, 작성·삭제 후 글의 댓글 수를 맞춥니다.
+  function renderComment(comment, ctx) {
+    const li = document.createElement('li'), head = document.createElement('p'); head.className = 'board-comment-head';
+    let name;
+    if (comment.author?.id) { name = document.createElement('a'); name.href = `/profile.html?id=${encodeURIComponent(comment.author.id)}`; } else name = document.createElement('span');
+    name.className = 'board-author'; name.textContent = comment.author?.nickname || '알 수 없음';
+    const time = document.createElement('time'); time.dateTime = new Date(comment.createdAt * 1000).toISOString(); time.textContent = formatTime(comment.createdAt);
+    const text = document.createElement('p'); text.className = 'board-comment-body'; text.textContent = comment.body;
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'board-comment-action';
+    if (comment.mine) {
+      button.textContent = '삭제'; button.setAttribute('aria-label', '내 댓글 삭제');
+      button.addEventListener('click', async () => {
+        if (!window.confirm('이 댓글을 삭제할까요?')) return;
+        button.disabled = true;
+        try {
+          await api(`/api/board/comments?id=${encodeURIComponent(comment.id)}`, { method: 'DELETE' });
+          ctx.comments = ctx.comments.filter(entry => entry.id !== comment.id);
+          ctx.item.commentCount = Math.max(0, (ctx.item.commentCount || 0) - 1); ctx.paintToggle(); ctx.render();
+        } catch (error) { button.disabled = false; ctx.status.textContent = error.message; }
+      });
+    } else {
+      button.textContent = '신고'; button.setAttribute('aria-label', `${comment.author?.nickname || ''} 댓글 신고`.trim());
+      button.addEventListener('click', () => openReport('comment', comment.id, button));
+    }
+    head.append(name, time, button); li.append(head, text); return li;
+  }
+  function openComments(item, panel, paintToggle) {
+    const ctx = { item, paintToggle, comments: [], hasMore: false, cursor: null, error: false, status: document.createElement('p') };
+    ctx.status.className = 'board-comment-status'; ctx.status.setAttribute('role', 'status');
+    const ul = document.createElement('ul'); ul.className = 'board-comment-list';
+    const more = document.createElement('button'); more.type = 'button'; more.className = 'board-secondary'; more.textContent = '댓글 더 보기'; more.hidden = true;
+    const form = document.createElement('form'); form.className = 'board-comment-form';
+    const input = document.createElement('textarea'); input.rows = 2; input.maxLength = 300; input.placeholder = '댓글을 남겨 보세요.'; input.setAttribute('aria-label', '댓글 내용');
+    const submit = document.createElement('button'); submit.type = 'submit'; submit.className = 'board-primary'; submit.textContent = '댓글 달기';
+    const signin = document.createElement('button'); signin.type = 'button'; signin.className = 'board-secondary'; signin.textContent = '로그인하고 댓글 쓰기'; signin.addEventListener('click', requireLogin);
+    form.append(input, submit);
+    const syncAuth = () => { form.hidden = !signedIn(); signin.hidden = signedIn(); if (!signedIn()) input.value = ''; };
+    syncAuth(); document.addEventListener('place-auth-change', syncAuth);
+    ctx.render = () => {
+      ul.replaceChildren(...ctx.comments.map(comment => renderComment(comment, ctx)));
+      more.hidden = !ctx.hasMore;
+      if (!ctx.error) ctx.status.textContent = ctx.comments.length ? '' : '아직 댓글이 없어요.';
+    };
+    async function load(append) {
+      ctx.error = false; ctx.status.textContent = '불러오는 중...'; more.disabled = true;
+      try {
+        const data = await api(`/api/board/comments?postId=${encodeURIComponent(item.id)}${append ? `&cursor=${encodeURIComponent(ctx.cursor)}` : ''}`);
+        const seen = new Set(ctx.comments.map(entry => entry.id));
+        ctx.comments = ctx.comments.concat((data.comments || []).filter(entry => !seen.has(entry.id)));
+        ctx.hasMore = !!data.hasMore; ctx.cursor = typeof data.nextCursor === 'string' ? data.nextCursor : null;
+        ctx.render();
+      } catch (error) { ctx.error = true; ctx.status.textContent = error.message; }
+      finally { more.disabled = false; }
+    }
+    more.addEventListener('click', () => load(true));
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!signedIn()) { requireLogin(); return; }
+      const text = input.value.trim();
+      if (!text) { ctx.error = true; ctx.status.textContent = '댓글 내용을 입력해 주세요.'; input.focus(); return; }
+      const epoch = userKey(); submit.disabled = true; ctx.error = true; ctx.status.textContent = '올리는 중...';
+      try {
+        await post('/api/board/comments', { postId: item.id, body: text });
+        if (epoch !== userKey()) return;
+        input.value = ''; item.commentCount = (item.commentCount || 0) + 1; paintToggle();
+        // 새 댓글은 맨 뒤에 붙으므로 처음부터 끝까지 다시 불러옵니다.
+        ctx.comments = []; ctx.cursor = null; await load(false);
+        while (ctx.hasMore && ctx.cursor && !ctx.error) await load(true);
+      } catch (error) { if (epoch === userKey()) { ctx.error = true; ctx.status.textContent = error.message; } }
+      finally { submit.disabled = false; }
+    });
+    panel.append(ctx.status, ul, more, form, signin);
+    load(false);
+  }
 
   async function removePost(item, button) {
     if (!window.confirm('이 글을 삭제할까요?')) return;
@@ -181,6 +280,7 @@
     if (!signedIn()) { requireLogin(); return; }
     reportTarget = { type, id }; reportOpener = opener || null; reporting = false;
     $('board-report-status').textContent = ''; $('board-report-submit').disabled = false;
+    $('board-report-title').textContent = type === 'comment' ? '댓글 신고' : '글 신고';
     reportDialog.showModal(); $('board-report-reason').focus();
   }
   function closeReport() { if (reportDialog.open) reportDialog.close(); }

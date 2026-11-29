@@ -239,3 +239,17 @@ a.board-author{text-decoration:underline;text-underline-offset:3px}
 #board-report-dialog label{font-size:13px;font-weight:700;color:#355a43}
 @media(max-width:600px){.board-page{width:calc(100% - 28px);padding-top:20px}.board-compose{padding:14px}.board-form-row .board-primary,.board-signin .board-secondary{flex:1}.board-region label{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.board-post-actions button{transition:none}}
+.board-post-actions .board-like[aria-pressed=true]{background:#e1eddf;color:#1f4a3b;font-weight:700}
+.board-post-actions .board-comment-toggle[aria-expanded=true]{background:#eef3ec;color:#1f4a3b}
+.board-post-actions .board-like:last-of-type{margin-right:0}
+.board-comments{margin-top:8px;padding:12px;border-radius:10px;background:#f6f4ed}
+.board-comment-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:10px}
+.board-comment-head{margin:0 0 2px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.board-comment-head time{color:#6b7f79;font-size:12px}
+.board-comment-body{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.board-comment-head .board-comment-action{margin-left:auto;min-height:32px;padding:4px 8px;border:0;border-radius:8px;background:transparent;color:#526b65;font:inherit;font-size:12px;cursor:pointer}
+.board-comment-head .board-comment-action:hover{background:#e7ece4}
+.board-comment-status{margin:0 0 8px;color:#6b7f79;font-size:13px}
+.board-comment-form{display:grid;gap:8px}
+.board-comment-form textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #c9d3cc;border-radius:10px;font:inherit;font-size:14px;resize:vertical}
+.board-comment-form .board-primary{justify-self:end}

@@ -85,3 +85,12 @@ test('board page is a dedicated route linked from the header and renders posts s
   assert.doesNotMatch(script, /innerHTML|insertAdjacentHTML|outerHTML/, 'user text must only be written with textContent');
   assert.match(script, /body\.textContent = item\.body/);
 });
+
+test('board posts carry like and comment controls that also stay textContent-only', () => {
+  const script = readFileSync(resolve(root, 'public/assets/js/board.js'), 'utf8');
+  assert.match(script, /\/api\/board\/likes/);
+  assert.match(script, /\/api\/board\/comments/);
+  assert.match(script, /aria-pressed/);
+  assert.match(script, /text\.textContent = comment\.body/);
+  assert.match(script, /openReport\('comment'/);
+});
