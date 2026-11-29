@@ -103,3 +103,10 @@ test('the header title acts as a keyboard-accessible link back to the first scre
   assert.match(app, /event\.key === 'Enter' \|\| event\.key === ' '/);
   assert.match(app, /\$\('back-home'\)\.click\(\)/);
 });
+
+test('marker size comes from the region base view so a region change or zoom cannot inflate it', () => {
+  const places = readFileSync(resolve(root, 'public/assets/js/places.js'), 'utf8');
+  const app = readFileSync(resolve(root, 'public/assets/js/app.js'), 'utf8');
+  assert.match(app, /setAttribute\('data-base-view'/);
+  assert.match(places, /getAttribute\?\.\('data-base-view'\)/);
+});

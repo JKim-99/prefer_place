@@ -188,6 +188,8 @@
     const pad = Math.max(maxX - minX, maxY - minY) * .1;
     const targetView = [minX-pad, minY-pad, maxX-minX+2*pad, maxY-minY+2*pad];
     baseView = targetView;
+    // 마커 크기는 이동·확대 중인 현재 화면이 아니라 이 지역의 기준 화면으로 계산하도록 places.js에 알려 줍니다.
+    svg.setAttribute('data-base-view', targetView.join(' '));
     const pathFor = (f) => rings(f.geometry).map((ring) => ring.map((p, i) => `${i ? 'L' : 'M'}${xy(p).join(' ')}`).join(' ') + ' Z').join(' ');
     const defs = document.createElementNS(NS, 'defs');
     const gradient = document.createElementNS(NS, 'linearGradient');

@@ -77,7 +77,9 @@
   function renderMarkers() {
     svg.querySelector('#place-markers')?.remove(); markerTargets = []; hoveredMarker = null; hideInfo();
     if (!region || !live.length) return;
-    const vb = svg.viewBox.baseVal, box = svg.getBoundingClientRect();
+    // 크기는 지역의 기준 화면(data-base-view) 기준입니다. 지역을 바꾸는 이동 애니메이션 중이나 확대한 상태의 viewBox를 쓰면 마커가 너무 크거나 작아집니다.
+    const baseAttr = (svg.getAttribute?.('data-base-view') || '').split(' ').map(Number);
+    const vb = baseAttr.length === 4 && baseAttr.every(Number.isFinite) && baseAttr[2] > 0 && baseAttr[3] > 0 ? { width: baseAttr[2], height: baseAttr[3] } : svg.viewBox.baseVal, box = svg.getBoundingClientRect();
     // 좁은 화면(760px 이하)에서 지도가 축소돼도 핀과 터치 영역이 너무 작아지지 않도록 화면 픽셀 기준 최소 크기를 보장합니다.
     const unitsPerPixel = box.width > 0 && box.height > 0 ? Math.max(vb.width / box.width, vb.height / box.height) : 0;
     // 최소 크기 보정은 좁은 화면에서만 적용하고, 데스크톱은 원래 크기를 유지합니다.
