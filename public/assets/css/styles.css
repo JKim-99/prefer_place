@@ -269,4 +269,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .auth-header-button{border:0;border-radius:var(--r1);background:var(--surface);color:var(--ink-2);font-weight:600}
 .auth-header-button:hover{background:var(--rule);color:var(--ink)}
 .auth-header-button[aria-current=page]{background:var(--accent-weak);color:var(--accent-text);font-weight:800}
+/* design-apply 4단계: 인덱스(레이아웃 유지, 큰 원은 연한 하늘색, 화살표 글리프 대신 SVG 아이콘) */
+.location-scene::before{background:var(--accent-weak)}
+.location-scene::after{border-color:var(--focus-halo)}
+.location-button::after{content:'';border:0;background-color:var(--accent-btn);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 17 17 7M8 7h9v9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:55%;font-size:0;line-height:0}
+.location-button:hover::after{background-color:var(--accent-fill);border:0}
+.location-button{color:var(--ink);font-weight:800}
+.featured-link{color:var(--ink-3);font-weight:600}
+.featured-link:hover{color:var(--accent-text)}
+.recent-regions h2{color:var(--ink-2)}
 
