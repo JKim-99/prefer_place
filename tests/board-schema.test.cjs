@@ -83,3 +83,24 @@ test('the board page region list shipped to the browser matches the 230 regions'
   const pairs = Object.entries(shipped).flatMap(([sido, districts]) => districts.map(district => `${sido}|${district}`));
   assert.deepEqual(pairs.sort(), regions.map(r => `${r.sido}|${r.district}`).sort());
 });
+
+test('0017 numbers existing posts in order and adds title and view count', () => {
+  execFileSync(PY, ['-c', String.raw`
+import glob, sqlite3
+c = sqlite3.connect(':memory:')
+files = sorted(glob.glob('migrations/*.sql'))
+before = [f for f in files if f < 'migrations/0017']
+for f in before: c.executescript(open(f).read())
+c.execute("INSERT INTO users (id, email, nickname, password_hash, created_at, places_public) VALUES ('u1', 'u1@example.test', 'nick', 'x', 'now', 1)")
+for pid, t in (('b', 200), ('a', 100), ('c', 200)):
+    c.execute("INSERT INTO board_posts (id, user_id, region_sido, region_district, body, created_at) VALUES (?, 'u1', '충청남도', '천안시', '본문', ?)", (pid, t))
+for f in files:
+    if f >= 'migrations/0017': c.executescript(open(f).read())
+c.execute('PRAGMA foreign_keys = ON')
+assert [r for r in c.execute('SELECT id, post_no, view_count, title FROM board_posts ORDER BY post_no')] == [('a', 1, 0, None), ('b', 2, 0, None), ('c', 3, 0, None)]
+try:
+    c.execute("UPDATE board_posts SET post_no = 1 WHERE id = 'b'"); raise SystemExit('post numbers must be unique')
+except sqlite3.IntegrityError: pass
+assert c.execute("SELECT COUNT(*) FROM sqlite_master WHERE name = 'board_photos'").fetchone()[0] == 0, 'no photo table'
+`], { cwd: resolve(__dirname, '..'), stdio: 'pipe', env: pyEnv() });
+});

@@ -6,11 +6,11 @@
   <meta name="description" content="지역별로 좋아하는 장소를 추천하고 다른 사람의 추천을 읽는 게시판">
   <meta name="theme-color" content="#ffffff">
   <title>장소 추천 게시판 — 취향지도</title>
-  <link rel="stylesheet" href="assets/css/styles.css?v=72">
+  <link rel="stylesheet" href="assets/css/styles.css?v=73">
   <script src="assets/js/auth.js?v=12" defer></script>
   <script src="assets/js/catalog.js?v=2" defer></script>
   <script src="assets/js/region-tabs.js?v=1" defer></script>
-  <script src="assets/js/board.js?v=4" defer></script>
+  <script src="assets/js/board.js?v=5" defer></script>
 </head>
 <body class="board-route">
   <a class="skip-link" href="#main">본문 바로가기</a>
@@ -22,45 +22,63 @@
     <header class="board-head">
       <div>
         <h1>장소 추천 게시판</h1>
-        <p>지역을 고르고 좋아하는 장소를 추천해 보세요. 글과 닉네임은 누구에게나 공개됩니다.</p>
+        <p>좋아하는 장소를 지역별로 추천해 보세요. 글과 닉네임은 누구에게나 공개됩니다.</p>
       </div>
       <button id="board-compose-open" type="button" class="board-primary" aria-expanded="false" aria-controls="board-compose">글쓰기</button>
     </header>
 
-    <nav class="board-region" aria-label="지역 선택">
-      <div id="board-sido" class="region-tabs region-tabs-main" role="group" aria-label="시·도"></div>
-      <div id="board-district" class="region-tabs region-tabs-sub" role="group" aria-label="시·군·구"></div>
-    </nav>
-
     <section id="board-compose" class="board-compose" aria-labelledby="board-compose-title" hidden>
       <h2 id="board-compose-title">추천 글 쓰기</h2>
-      <form id="board-form">
-        <label for="board-body">추천하는 이유와 장소를 적어 주세요</label>
-        <textarea id="board-body" maxlength="500" rows="4" placeholder="예) 조용해서 오래 앉아 있기 좋은 카페예요." aria-describedby="board-count board-form-status"></textarea>
-        <div class="board-form-row">
-          <span id="board-count" class="board-count">0 / 500</span>
+      <form id="board-form" novalidate>
+        <fieldset class="board-field board-compose-region">
+          <legend>지역</legend>
+          <select id="board-compose-sido" aria-label="시·도"></select>
+          <select id="board-compose-district" aria-label="시·군·구"></select>
+        </fieldset>
+        <div class="board-field">
+          <label for="board-title">제목</label>
+          <input id="board-title" type="text" maxlength="60" autocomplete="off" placeholder="예) 조용히 작업하기 좋은 동네 카페" aria-describedby="board-form-status">
         </div>
-        <div class="board-attach">
-          <button id="board-attach-open" type="button" class="board-secondary">장소 첨부</button>
-          <p id="board-attached" class="board-attached" hidden><span id="board-attached-name"></span><button id="board-attached-remove" type="button" aria-label="첨부한 장소 제거">제거</button></p>
+        <div class="board-field">
+          <span class="board-field-label" id="board-place-label">장소</span>
+          <div class="board-attach">
+            <button id="board-attach-open" type="button" class="board-secondary" aria-describedby="board-place-label">장소 찾기</button>
+            <p id="board-attached" class="board-attached" hidden><span id="board-attached-name"></span><button id="board-attached-remove" type="button" aria-label="첨부한 장소 제거">제거</button></p>
+          </div>
+        </div>
+        <div class="board-field">
+          <label for="board-body">본문</label>
+          <textarea id="board-body" maxlength="500" rows="6" placeholder="추천하는 이유를 적어 주세요." aria-describedby="board-count board-form-status"></textarea>
+          <span id="board-count" class="board-count">0 / 500</span>
         </div>
         <div class="board-form-row">
           <button id="board-compose-close" type="button" class="board-secondary">닫기</button>
-          <button id="board-submit" type="submit" class="board-primary">추천 올리기</button>
+          <button id="board-submit" type="submit" class="board-primary">글 올리기</button>
         </div>
         <p id="board-form-status" role="status" class="board-form-status"></p>
       </form>
     </section>
 
-    <section aria-labelledby="board-list-title">
-      <h2 id="board-list-title" class="board-list-title"><span id="board-list-region">추천 글</span></h2>
-      <p id="board-status" role="status" class="board-status">불러오는 중...</p>
-      <ul id="board-posts" class="board-posts" aria-busy="true"></ul>
-      <button id="board-more" type="button" class="board-secondary" hidden>글 더 보기</button>
-    </section>
+    <div id="board-list-view">
+      <nav class="board-region" aria-label="지역 선택">
+        <div id="board-sido" class="region-tabs region-tabs-main" role="group" aria-label="시·도"></div>
+        <div id="board-district" class="region-tabs region-tabs-sub" role="group" aria-label="시·군·구" hidden></div>
+      </nav>
+      <section aria-labelledby="board-list-title">
+        <h2 id="board-list-title" class="board-list-title" tabindex="-1"><span id="board-list-region">전체 지역 추천 글</span></h2>
+        <p id="board-status" role="status" class="board-status">불러오는 중...</p>
+        <table id="board-table" class="board-table" hidden>
+          <thead><tr><th scope="col" class="board-col-no">번호</th><th scope="col" class="board-col-title">제목</th><th scope="col" class="board-col-author">작성자</th><th scope="col" class="board-col-num">조회</th><th scope="col" class="board-col-num">추천</th></tr></thead>
+          <tbody id="board-posts" aria-busy="true"></tbody>
+        </table>
+        <button id="board-more" type="button" class="board-secondary" hidden>글 더 보기</button>
+      </section>
+    </div>
+
+    <section id="board-detail" class="board-detail" aria-label="글 보기" hidden></section>
   </main>
 
-  <dialog id="board-place-dialog" aria-labelledby="board-place-title"><div class="auth-dialog-head"><div><h2 id="board-place-title">장소 첨부</h2><p>선택한 지역에서 장소를 검색해 주세요.</p></div><button id="board-place-close" type="button" class="close-button" aria-label="닫기">×</button></div><form id="board-place-form"><label for="board-place-query">장소 이름</label><div class="place-search-row"><input id="board-place-query" type="search" minlength="2" maxlength="80" required placeholder="장소 이름 입력" autocomplete="off" aria-describedby="board-place-status"><button type="submit">검색</button></div></form><div id="board-place-status" role="status" class="board-place-status"></div><ul id="board-place-results" class="place-search-results"></ul><p class="place-attribution">장소 정보 제공: <a href="https://www.data.go.kr/data/15083033/fileData.do" target="_blank" rel="noopener noreferrer">소상공인시장진흥공단</a></p></dialog>
+  <dialog id="board-place-dialog" aria-labelledby="board-place-title"><div class="auth-dialog-head"><div><h2 id="board-place-title">장소 찾기</h2><p>글쓰기에서 고른 지역에서 장소를 검색해 주세요.</p></div><button id="board-place-close" type="button" class="close-button" aria-label="닫기">×</button></div><form id="board-place-form"><label for="board-place-query">장소 이름</label><div class="place-search-row"><input id="board-place-query" type="search" minlength="2" maxlength="80" required placeholder="장소 이름 입력" autocomplete="off" aria-describedby="board-place-status"><button type="submit">검색</button></div></form><div id="board-place-status" role="status" class="board-place-status"></div><ul id="board-place-results" class="place-search-results"></ul><p class="place-attribution">장소 정보 제공: <a href="https://www.data.go.kr/data/15083033/fileData.do" target="_blank" rel="noopener noreferrer">소상공인시장진흥공단</a></p></dialog>
 
   <dialog id="board-report-dialog" aria-labelledby="board-report-title"><div class="auth-dialog-head"><div><h2 id="board-report-title">글 신고</h2><p>신고는 접수만 되며 글이 자동으로 숨겨지지는 않습니다.</p></div><button id="board-report-close" type="button" class="close-button" aria-label="닫기">×</button></div><form id="board-report-form"><label for="board-report-reason">신고 사유</label><select id="board-report-reason"><option value="spam">스팸·광고</option><option value="abuse">욕설·불쾌한 내용</option><option value="privacy">개인정보 노출</option><option value="other">기타</option></select><p id="board-report-status" role="status" class="board-form-status"></p><div class="board-form-row"><button id="board-report-cancel" type="button" class="board-secondary">취소</button><button id="board-report-submit" type="submit" class="board-primary">신고 접수</button></div></form></dialog>
 

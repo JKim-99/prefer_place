@@ -2,33 +2,57 @@ import { json, readBody, sameOrigin } from '../../../lib/server/auth.js';
 import { currentUser } from '../../../lib/server/place-auth.js';
 import { categoryFromFields } from '../../../lib/place-category-map.js';
 import { ensurePublicPlace } from '../../../lib/server/place-ensure.js';
-import { LIMITS, PAGE_SIZE, POST_MAX, authorOf, cleanBody, noDatabase, overLimit, parseCursor, validBizPlaceId, validBoardId, validBoardRegion } from '../../../lib/server/board.js';
+import { LIMITS, PAGE_SIZE, POST_MAX, authorOf, boardFilter, cleanBody, cleanTitle, noDatabase, overLimit, parseCursor, validBizPlaceId, validBoardId, validBoardRegion } from '../../../lib/server/board.js';
+
+// 제목이 없는 예전 글은 본문 첫 줄(최대 60자)을 제목으로 보여 줍니다.
+const titleOf = row => row.title || String(row.body || '').split('\n')[0].slice(0, 60);
+const placeOf = row => (row.place_id && row.place_name ? { id: row.place_id, name: row.place_name, address: row.place_address || '', category: categoryFromFields({ category: row.place_category, category_major: row.place_category_major, category_middle: row.place_category_middle, category_name: row.place_category_name, category_version: row.place_category_version }), categoryName: row.place_category_name || '' } : null);
+const PLACE_COLUMNS = 'p.name AS place_name, p.address AS place_address, p.category AS place_category, p.category_name AS place_category_name, p.category_major AS place_category_major, p.category_middle AS place_category_middle, p.category_version AS place_category_version';
+const COUNT_COLUMNS = `(SELECT COUNT(*) FROM board_likes l WHERE l.post_id = b.id) AS like_count,
+    (SELECT COUNT(*) FROM board_comments c WHERE c.post_id = b.id) AS comment_count`;
+
+// 글 하나(상세): 조회수를 1 올리고 본문을 함께 돌려줍니다.
+async function readPost(request, env, id) {
+  if (!validBoardId(id)) return json({ error: '글을 확인해 주세요.' }, 400);
+  const user = await currentUser(request, env.DB);
+  const updated = await env.DB.prepare('UPDATE board_posts SET view_count = view_count + 1 WHERE id = ?').bind(id).run();
+  if (!updated.meta.changes) return json({ error: '글을 찾을 수 없습니다.' }, 404);
+  const row = await env.DB.prepare(`SELECT b.id, b.user_id, b.post_no, b.title, b.body, b.region_sido, b.region_district, b.view_count, b.created_at, b.place_id, u.nickname, u.places_public, ${PLACE_COLUMNS}, ${COUNT_COLUMNS},
+    EXISTS(SELECT 1 FROM board_likes l2 WHERE l2.post_id = b.id AND l2.user_id = ?) AS liked
+    FROM board_posts b JOIN users u ON u.id = b.user_id LEFT JOIN public_places p ON p.id = b.place_id WHERE b.id = ?`).bind(user?.id || '', id).first();
+  if (!row) return json({ error: '글을 찾을 수 없습니다.' }, 404);
+  return json({ post: {
+    id: row.id, no: row.post_no, title: titleOf(row), body: row.body, sido: row.region_sido, district: row.region_district, createdAt: row.created_at,
+    author: authorOf(row), mine: !!user && user.id === row.user_id, place: placeOf(row),
+    viewCount: Number(row.view_count || 0), likeCount: Number(row.like_count || 0), commentCount: Number(row.comment_count || 0), liked: !!row.liked
+  } });
+}
 
 // 공개 목록: 로그인하지 않아도 읽을 수 있고, 메모·태그·방문 날짜 등 개인 기록은 포함하지 않는다.
+// 지역을 주지 않으면 전체, 시·도만 주면 시·도 전체, 둘 다 주면 시·군·구 목록입니다. 목록에는 본문을 넣지 않습니다.
+// ?id=<글 id>이면 글 하나를 읽습니다(조회수 증가).
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return json(noDatabase(), 503);
-  const url = new URL(request.url), sido = url.searchParams.get('sido') || '', district = url.searchParams.get('district') || '';
-  if (!validBoardRegion(sido, district)) return json({ error: '지역을 확인해 주세요.' }, 400);
+  const url = new URL(request.url);
+  if (url.searchParams.has('id')) return readPost(request, env, url.searchParams.get('id') || '');
+  const filter = boardFilter(url.searchParams.get('sido') || '', url.searchParams.get('district') || '');
+  if (!filter) return json({ error: '지역을 확인해 주세요.' }, 400);
   const { cursor, error } = parseCursor(url.searchParams.get('cursor'));
   if (error) return json({ error: '목록 위치를 확인해 주세요.' }, 400);
-  const user = await currentUser(request, env.DB);
-  const whereCursor = cursor ? ' AND (b.created_at < ? OR (b.created_at = ? AND b.id < ?))' : '';
-  const bindings = [user?.id || '', sido, district];
-  if (cursor) bindings.push(cursor.createdAt, cursor.createdAt, cursor.id);
-  const rows = (await env.DB.prepare(`SELECT b.id, b.user_id, b.body, b.created_at, b.place_id, u.nickname, u.places_public,
-    p.name AS place_name, p.address AS place_address, p.category AS place_category, p.category_name AS place_category_name, p.category_major AS place_category_major, p.category_middle AS place_category_middle, p.category_version AS place_category_version,
-    (SELECT COUNT(*) FROM board_likes l WHERE l.post_id = b.id) AS like_count,
-    (SELECT COUNT(*) FROM board_comments c WHERE c.post_id = b.id) AS comment_count,
-    EXISTS(SELECT 1 FROM board_likes l2 WHERE l2.post_id = b.id AND l2.user_id = ?) AS liked
+  const where = [], bindings = [];
+  if (filter.scope !== 'all') { where.push('b.region_sido = ?'); bindings.push(filter.sido); }
+  if (filter.scope === 'district') { where.push('b.region_district = ?'); bindings.push(filter.district); }
+  if (cursor) { where.push('(b.created_at < ? OR (b.created_at = ? AND b.id < ?))'); bindings.push(cursor.createdAt, cursor.createdAt, cursor.id); }
+  const rows = (await env.DB.prepare(`SELECT b.id, b.user_id, b.post_no, b.title, substr(b.body, 1, 80) AS body, b.region_sido, b.region_district, b.view_count, b.created_at, b.place_id, u.nickname, u.places_public, p.name AS place_name, ${COUNT_COLUMNS}
     FROM board_posts b JOIN users u ON u.id = b.user_id LEFT JOIN public_places p ON p.id = b.place_id
-    WHERE b.region_sido = ? AND b.region_district = ?${whereCursor}
+    ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
     ORDER BY b.created_at DESC, b.id DESC LIMIT ${PAGE_SIZE + 1}`).bind(...bindings).all()).results || [];
   const hasMore = rows.length > PAGE_SIZE, page = rows.slice(0, PAGE_SIZE), last = page[page.length - 1];
   return json({
     posts: page.map(row => ({
-      id: row.id, body: row.body, createdAt: row.created_at, author: authorOf(row), mine: !!user && user.id === row.user_id,
-      place: row.place_id && row.place_name ? { id: row.place_id, name: row.place_name, address: row.place_address || '', category: categoryFromFields({ category: row.place_category, category_major: row.place_category_major, category_middle: row.place_category_middle, category_name: row.place_category_name, category_version: row.place_category_version }), categoryName: row.place_category_name || '' } : null,
-      likeCount: Number(row.like_count || 0), commentCount: Number(row.comment_count || 0), liked: !!row.liked
+      id: row.id, no: row.post_no, title: titleOf(row), sido: row.region_sido, district: row.region_district, createdAt: row.created_at,
+      author: authorOf(row), placeName: row.place_id && row.place_name ? row.place_name : null,
+      viewCount: Number(row.view_count || 0), likeCount: Number(row.like_count || 0), commentCount: Number(row.comment_count || 0)
     })),
     hasMore, nextCursor: hasMore ? `${last.created_at}:${last.id}` : null
   });
@@ -40,6 +64,8 @@ export async function onRequestPost({ request, env }) {
   const user = await currentUser(request, env.DB); if (!user) return json({ error: '로그인이 필요합니다.' }, 401);
   const { sido, district } = body;
   if (!validBoardRegion(sido, district)) return json({ error: '지역을 확인해 주세요.' }, 400);
+  const title = cleanTitle(body.title);
+  if (!title) return json({ error: '제목을 1~60자로 입력해 주세요.' }, 400);
   const text = cleanBody(body.body, POST_MAX);
   if (!text) return json({ error: `내용을 1~${POST_MAX}자로 입력해 주세요.` }, 400);
   const placeId = body.placeId === undefined || body.placeId === null || body.placeId === '' ? null : body.placeId;
@@ -50,7 +76,10 @@ export async function onRequestPost({ request, env }) {
     catch (error) { return json({ error: error.message }, 502); }
   }
   const id = crypto.randomUUID();
-  await env.DB.prepare('INSERT INTO board_posts (id, user_id, region_sido, region_district, body, place_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, user.id, sido, district, text, placeId, Math.floor(Date.now() / 1000)).run();
+  // 글 번호는 지금까지의 가장 큰 번호 + 1입니다. 동시에 같은 번호가 나오면 고유 인덱스가 막으므로 한 번 더 시도합니다.
+  const insert = () => env.DB.prepare('INSERT INTO board_posts (id, user_id, region_sido, region_district, title, body, place_id, created_at, post_no) SELECT ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(MAX(post_no), 0) + 1 FROM board_posts').bind(id, user.id, sido, district, title, text, placeId, Math.floor(Date.now() / 1000)).run();
+  try { await insert(); }
+  catch (error) { if (!/UNIQUE/i.test(String(error?.message))) throw error; await insert(); }
   return json({ ok: true, id }, 201);
 }
 
