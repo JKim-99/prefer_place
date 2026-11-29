@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 test('adding a search result gives the marker a stable bounded hit target', async () => {
   class Element {
-    constructor(tag = 'div') { this.tag = tag; this.children = []; this.listeners = {}; this.attrs = {}; this.value = ''; this.dataset = {}; this.hidden = false; this.style = {}; this.classList = { toggle() {} }; }
+    constructor(tag = 'div') { this.tag = tag; this.children = []; this.listeners = {}; this.attrs = {}; this.value = ''; this.dataset = {}; this.hidden = false; this.style = {}; this.classList = { toggle: (name, on) => { const names = new Set((this.attrs.class || '').split(' ').filter(Boolean)); if (on) names.add(name); else names.delete(name); this.attrs.class = [...names].join(' '); } }; }
     addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
     dispatch(type, extra = {}) { for (const fn of this.listeners[type] || []) fn({ target: this, currentTarget: this, preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {}, ...extra }); }
     click() { this.dispatch('click'); }
@@ -15,6 +15,9 @@ test('adding a search result gives the marker a stable bounded hit target', asyn
     replaceChildren(...children) { this.children = children; }
     remove() { if (this.parent) this.parent.children = this.parent.children.filter(item => item !== this); }
     setAttribute(key, value) { this.attrs[key] = String(value); }
+    removeAttribute(key) { delete this.attrs[key]; }
+    closest(selector) { const name = selector.replace(/^\./, ''); for (let node = this; node; node = node.parent) if ((node.attrs.class || '').split(' ').includes(name)) return node; return null; }
+    get parentNode() { return this.parent; }
     cloneNode() { const copy = new Element(this.tag); copy.attrs = { ...this.attrs }; return copy; }
     querySelector(selector) { if (selector === '#place-markers') return this.children.find(child => child.id === 'place-markers'); return null; }
     querySelectorAll() { return []; }
@@ -45,6 +48,7 @@ test('adding a search result gives the marker a stable bounded hit target', asyn
     getElementById: get,
     querySelector(selector) { if (selector === '.place-legend') return legend; if (selector === '[data-view="mine"]') return view; return null; },
     querySelectorAll(selector) { return selector === '.place-view' ? [view, popular] : []; },
+    activeElement: null,
     createElement(tag) { return new Element(tag); },
     createElementNS(ns, tag) { return new Element(tag); },
     createTextNode(text) { return { textContent: text }; },
@@ -53,7 +57,7 @@ test('adding a search result gives the marker a stable bounded hit target', asyn
   const place = { id: 'biz:MA123', name: '테스트 카페', x: '127', y: '37.5', category: 'cafe', address: '주소' };
   let failRecords = false;
   const fetch = async url => { if (failRecords && url.startsWith('/api/places/records?')) throw new Error('network error'); return { ok: true, headers: { get: () => 'application/json' }, json: async () => url.startsWith('/api/places/search') ? { places: [place] } : url.startsWith('/api/places/records?') ? { records: [{ place_id: 'biz:MA123', name: '테스트 카페', longitude: 127, latitude: 37.5, category: 'cafe', alias: '', tags: ['조용함'], note:'개인 메모', visit_status:'again', visit_date:'2026-10-25' }] } : { ok: true } }; };
-  const context = { document, window: { placeCurrentUser: { id: 'u' }, confirm: () => false }, fetch, URLSearchParams, AbortController, setTimeout, clearTimeout, console };
+  const context = { document, window: { placeCurrentUser: { id: 'u' }, confirm: () => false, innerHeight: 800, matchMedia: () => ({ matches: false }) }, fetch, URLSearchParams, AbortController, setTimeout, clearTimeout, console };
   vm.runInNewContext(readFileSync(resolve(__dirname, '../public/assets/js/places.js'), 'utf8'), context);
   const shapes = [{ geometry: { type: 'Polygon', coordinates: [[[126,37],[128,37],[128,38],[126,38],[126,37]]] } }];
   for (const fn of listeners['place-region-change']) fn({ detail: { sido: '서울', district: '강남', shapes } });
@@ -82,7 +86,15 @@ test('adding a search result gives the marker a stable bounded hit target', asyn
   svg.dispatch('click', {clientX:100,clientY:100}); assert.equal(get('place-detail').hidden, true, 'blank map does not open a detail');
   svg.dispatch('pointermove', {clientX:20,clientY:20,buttons:0});
   assert.equal(get('marker-tooltip').hidden, false, 'pointer over marker shows tooltip');
+  const baseScale = Number(icon.attrs.transform.slice(6, -1));
   svg.dispatch('click', {clientX:20,clientY:20}); assert.equal(get('place-detail').hidden, false, 'marker opens its detail');
+  assert.ok(hit.attrs.class.split(' ').includes('is-selected'), 'opened marker is highlighted');
+  assert.equal(hit.attrs['aria-pressed'], 'true');
+  assert.ok(Math.abs(Number(icon.attrs.transform.slice(6, -1)) - baseScale * 1.25) < 1e-9, 'selected marker is enlarged');
+  assert.ok(['top', 'bottom'].includes(get('place-detail').dataset.dock), 'detail docks away from the selected marker');
+  get('place-detail-close').click();
+  assert.ok(!hit.attrs.class.split(' ').includes('is-selected'), 'closing the detail clears the highlight');
+  assert.equal(hit.attrs['aria-pressed'], undefined); assert.ok(Math.abs(Number(icon.attrs.transform.slice(6, -1)) - baseScale) < 1e-9, 'closing restores marker size');
   const savedRow = get('saved-places').children[0];
   assert.equal(savedRow.children[0].tag, 'button');
   savedRow.children[0].click(); assert.equal(get('place-detail').hidden, false);

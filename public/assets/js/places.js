@@ -6,7 +6,7 @@
   let selectedUser = null, region = null, mode = 'popular', live = [], records = [], generation = 0, hasMore = false, nextCursor = null, loadingMore = false;
   let awaitingInitialAuth = false;
   const moreButton = $('load-more-places');
-  let markerTargets = [], hoveredMarker = null;
+  let markerTargets = [], hoveredMarker = null, selectedPlaceId = null;
   const icons = { restaurant: '🍴', cafe: '☕', stay: '🛏', shopping: '🛍', beauty: '💇', medical: '⚕️', culture: '🎭', education: '📚', other: '📍' };
   const category = code => ({ FD6: 'restaurant', CE7: 'cafe', AD5: 'stay', restaurant: 'restaurant', cafe: 'cafe', stay: 'stay', shopping: 'shopping', beauty: 'beauty', medical: 'medical', culture: 'culture', education: 'education', other: 'other' }[code] || 'other');
   const selectedCategories = () => new Set([...legend.querySelectorAll('input:checked:not([value=all])')].map(i => i.value));
@@ -22,7 +22,27 @@
   const updatePersonalFilters = () => { $('map-tag-filter-label').hidden = mode !== 'mine' || !window.placeCurrentUser; document.querySelector('.login-tip')?.classList.toggle('needs-login', !window.placeCurrentUser); document.querySelector('[data-view="mine"]')?.setAttribute('aria-describedby', window.placeCurrentUser ? '' : 'tip-mine'); };
   const tooltip = $('marker-tooltip'), detail = $('place-detail'), stage = $('map-stage');
   function clearPersonalDetail() { $('place-personal-details').hidden = true; ['place-personal-visit', 'place-personal-note', 'place-personal-tags'].forEach(id => { $(id).textContent = ''; }); }
-  function hideInfo() { tooltip.hidden = true; detail.hidden = true; clearPersonalDetail(); }
+  function hideInfo() { tooltip.hidden = true; detail.hidden = true; clearPersonalDetail(); selectedPlaceId = null; updateSelection(); }
+  // 선택한 마커를 키우고 맨 위로 올려 강조하며, 상세 패널은 선택한 마커를 가리지 않는 쪽(위/아래)에 둡니다.
+  function updateSelection() {
+    let selected = null;
+    markerTargets.forEach(target => {
+      const active = selectedPlaceId !== null && target.place.id === selectedPlaceId;
+      target.hit.classList.toggle('is-selected', active);
+      if (active) target.hit.setAttribute('aria-pressed', 'true'); else target.hit.removeAttribute('aria-pressed');
+      target.symbol.setAttribute('transform', `scale(${target.scale * (active ? 1.25 : 1)})`);
+      if (active) selected = target;
+    });
+    // DOM 순서를 바꾸면 키보드 초점이 사라지므로 초점이 있는 마커는 제자리에 둡니다.
+    const position = selected?.hit.closest('.place-marker-position');
+    if (position && document.activeElement !== selected.hit) position.parentNode.append(position);
+    return selected;
+  }
+  function dockDetail(target) {
+    if (!target) return;
+    const box = target.hit.getBoundingClientRect(), container = stage.getBoundingClientRect();
+    detail.dataset.dock = box.y + box.height / 2 - container.y < container.height / 2 ? 'bottom' : 'top';
+  }
   function showTooltip(marker, place) {
     const box = marker.getBoundingClientRect(), container = stage.getBoundingClientRect();
     tooltip.textContent = place.name; tooltip.hidden = false;
@@ -31,7 +51,7 @@
     tooltip.style.top = `${Math.max(8, box.y - container.y - tooltip.offsetHeight - 8)}px`;
   }
   function showDetail(place) {
-    tooltip.hidden = true; $('place-detail-name').textContent = place.name;
+    tooltip.hidden = true; selectedPlaceId = place.id; $('place-detail-name').textContent = place.name;
     $('place-detail-category').textContent = place.categoryName || '분류 정보 없음';
     $('place-detail-address').textContent = [place.address || '주소 정보 없음', place.dataVersion ? `공공데이터 기준일 ${place.dataVersion}` : ''].filter(Boolean).join(' · ');
     $('place-detail-link').hidden = !place.url; if (place.url) $('place-detail-link').href = place.url;
@@ -46,7 +66,12 @@
       $('place-personal-tags').hidden = !(place.tags || []).length;
       $('place-personal-details').hidden = false;
     }
-    detail.hidden = false;
+    detail.hidden = false; dockDetail(updateSelection());
+  }
+  function revealMap() {
+    const box = stage.getBoundingClientRect();
+    if (box.top >= 0 && box.bottom <= window.innerHeight) return;
+    stage.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   $('place-detail-close').addEventListener('click', hideInfo);
   function renderMarkers() {
@@ -83,7 +108,7 @@
       hit.append(hitArea, symbol); marker.append(hit);
       hit.addEventListener('focus', () => showTooltip(hit, p)); hit.addEventListener('blur', () => { tooltip.hidden = true; });
       hit.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showDetail(p); } });
-      markerTargets.push({ hit, hitArea, place: p });
+      markerTargets.push({ hit, hitArea, symbol, scale: size / 32, place: p });
       position.append(marker); group.append(position);
     });
     svg.append(group);
@@ -124,7 +149,7 @@
     namedRecords.forEach(record => {
       const li = document.createElement('li'), isLegacy = /^\d+$/.test(record.place_id), link = document.createElement(isLegacy ? 'a' : 'button');
       if (isLegacy) { link.href = `https://place.map.kakao.com/${record.place_id}`; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = record.alias || '기존 카카오 장소 보기'; }
-      else { link.type = 'button'; link.className = 'saved-place-name'; link.textContent = record.alias || record.name; link.addEventListener('click', () => { const place = live.find(item => item.id === record.place_id); if (place) { showDetail(place); detail.focus(); } }); }
+      else { link.type = 'button'; link.className = 'saved-place-name'; link.textContent = record.alias || record.name; link.addEventListener('click', () => { const place = live.find(item => item.id === record.place_id); if (place) { showDetail(place); revealMap(); detail.focus({ preventScroll: true }); } }); }
       li.append(link);
       if (mode === 'mine') {
         const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '삭제';

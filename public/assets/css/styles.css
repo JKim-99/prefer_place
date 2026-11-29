@@ -150,3 +150,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 /* 모바일: 범례가 지도를 가리지 않도록 아이콘 중심으로 줄입니다. 항목 이름은 스크린 리더용으로 유지합니다. */
 @media(max-width:760px){.place-legend{top:8px;right:8px;padding:6px 8px 8px;font-size:11px}.place-legend label{display:flex;align-items:center;gap:6px;padding:6px 0}.place-legend label span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+
+/* 선택한 마커 강조와 상세 패널 위치(선택한 마커를 가리지 않도록 위/아래로 전환) */
+#region-map .place-marker-hit.is-selected .marker-icon{fill:#183f94;stroke:#fff;stroke-width:1.6px;vector-effect:non-scaling-stroke;filter:drop-shadow(0 2px 3px #0b1f4a73)}
+.place-detail[data-dock=top]{top:16px;bottom:auto}.place-detail[data-dock=bottom]{top:auto;bottom:16px}
+@media(max-width:760px){.place-detail[data-dock=top]{top:8px;bottom:auto}.place-detail[data-dock=bottom]{top:auto;bottom:70px}}
